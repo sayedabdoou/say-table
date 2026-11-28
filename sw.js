@@ -1,4 +1,4 @@
-const CACHE='say-table-pro-v7';
+const CACHE='say-table-pro-v8';
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 const WAIT_MS=20000; // how long to wait for the network before showing the saved copy
 self.addEventListener('install',e=>{
