@@ -243,6 +243,18 @@ video.vidPrev{width:100%;border-radius:14px;margin-top:10px;max-height:220px;bac
 .mkTools{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0;align-items:center}
 .mkTools .pill{padding:8px 13px;font-size:12px}
 .mkTools .pill.on{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+/* v77: one single row of tools in the image editor */
+.mkTools{flex-wrap:nowrap;gap:4px;overflow:hidden}
+.mkTools .pill{flex:0 1 auto;min-width:0;padding:4px 7px;font-size:11px;white-space:nowrap;gap:3px}
+.mkTools input[type=color]{flex:0 0 auto;width:24px;height:24px;border-radius:9px;padding:1px}
+.mkTools input[type=range]{flex:1 1 40px;min-width:30px;width:auto;max-width:130px}
+.mkTools.mkIcons .pill span{display:none}
+.mkTools.mkIcons .pill{padding:4px 3px;font-size:12.5px}
+#ynModal{z-index:700}
+.mkTools.mkTiny{gap:2px}
+.mkTools.mkTiny .pill{padding:3px 2px;font-size:11.5px}
+.mkTools.mkTiny input[type=color]{width:20px;height:20px}
+.mkTools.mkTiny input[type=range]{min-width:22px}
 .mkTools input[type=color]{width:38px;height:38px;border:1.5px solid var(--border);border-radius:12px;background:none;padding:2px;cursor:pointer}
 #mkWrap{position:relative;display:inline-block;max-width:100%;line-height:0;vertical-align:top}
 #mkTxt{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden;border-radius:14px}
@@ -803,6 +815,8 @@ label.scBtn{user-select:none}
       <button class="pill white" data-mk="rect">▭ <span data-i18n="mkRect">مربع</span></button>
       <button class="pill white" data-mk="arrow">➡️ <span data-i18n="mkArrow">سهم</span></button>
       <button class="pill white" data-mk="marker">📍 <span data-i18n="mkMarker">مؤشر</span></button>
+      <button class="pill white" data-mk="check" title="✓" style="font-size:16px;font-weight:900">✓</button>
+      <button class="pill white" data-mk="cross" title="✗" style="font-size:16px;font-weight:900">✗</button>
       <button class="pill white" data-mk="text">🅣 <span data-i18n="mkText">نص</span></button>
       <input type="color" id="mkColor" value="#e11d48">
       <input type="range" id="mkWidth" min="2" max="20" value="4">
@@ -15666,6 +15680,12 @@ function mkStart(e){
   ctx.beginPath();ctx.arc(MK.sx,MK.sy,MK.width*2.5,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(MK.sx,MK.sy,MK.width,0,Math.PI*2);ctx.fill();
   mkPush();MK.drawing=false;
+ }else if(MK.tool==='check'||MK.tool==='cross'){
+  var c2=cv.getContext('2d'),sz=MK.width*4+14,x0=MK.sx,y0=MK.sy;
+  c2.strokeStyle=MK.color;c2.lineWidth=Math.max(3,MK.width*1.3);c2.lineCap='round';c2.lineJoin='round';c2.beginPath();
+  if(MK.tool==='check'){c2.moveTo(x0-sz*0.5,y0);c2.lineTo(x0-sz*0.15,y0+sz*0.4);c2.lineTo(x0+sz*0.55,y0-sz*0.45);}
+  else{c2.moveTo(x0-sz*0.45,y0-sz*0.45);c2.lineTo(x0+sz*0.45,y0+sz*0.45);c2.moveTo(x0+sz*0.45,y0-sz*0.45);c2.lineTo(x0-sz*0.45,y0+sz*0.45);}
+  c2.stroke();mkPush();MK.drawing=false;
  }else if(MK.tool==='text'){
   MK.drawing=false;mkAddText(MK.sx,MK.sy);
  }
@@ -15706,13 +15726,20 @@ function wireMarkup(){
    for(var j=0;j<bs.length;j++)bs[j].classList.remove('on');b.classList.add('on');};
  })(bs[i]);}
  $('mkColor').oninput=function(){MK.color=this.value;var o=mkSelObj();if(o){o.color=this.value;mkRender();mkPush();}};
-/* set MK_SLIDER_RTL to true to put min on the right (flipped) */
- var MK_SLIDER_RTL=false;
+/* MK_SLIDER_RTL=true: min on the right, moving left = bigger. Set false to flip back (min on the left) */
+ var MK_SLIDER_RTL=true;
  $('mkWidth').style.direction=MK_SLIDER_RTL?'rtl':'ltr';
  $('mkWidth').oninput=function(){MK.width=parseInt(this.value,10)||4;};
  $('mkUndo').onclick=function(){if(MK.stack.length>1){MK.stack.pop();var top=MK.stack[MK.stack.length-1];var img=new Image();img.onload=function(){cv.getContext('2d').drawImage(img,0,0);};img.src=top.u;try{MK.texts=JSON.parse(top.t);}catch(e){MK.texts=[];}if(!mkSelObj())MK.sel=0;mkRender();}};
  $('mkClear').onclick=function(){var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);MK.texts=[];MK.sel=0;mkPush();mkRender();};
  window.addEventListener('resize',function(){if(!$('mkModal').hidden)mkRender();});
+ (function(){var mt=document.querySelector('.mkTools');if(!mt)return;
+  function fit(){if(!mt.offsetWidth)return;mt.classList.remove('mkIcons','mkTiny');
+   if(mt.scrollWidth>mt.clientWidth+1){mt.classList.add('mkIcons');
+    if(mt.scrollWidth>mt.clientWidth+1)mt.classList.add('mkTiny');}}
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(mt);
+  window.addEventListener('resize',fit);window.mkFit=fit;})();
+
  $('mkSave').onclick=function(){mkFlatten();var du=$('mkCanvas').toDataURL('image/jpeg',0.85);closeOverlay('mkModal');if(MK.onSave)MK.onSave(du);};
 }
 /* ============ grid interactions ============ */
@@ -17400,7 +17427,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v75';
+var APP_VER='v77';
 /* ===== v71: back button layers, save indicator, cell draft ===== */
 (function(){
  var G=document.getElementById.bind(document);
@@ -17421,6 +17448,7 @@ var APP_VER='v75';
  function closeTop(){
   var L=layers();if(!L.length)return false;
   var t=L[0],el=t.el,id=el.id;
+  if(t.k==='ov'&&id!=='ynModal'&&tryAsk(el))return true;
   window.__keepDraft=1;setTimeout(function(){window.__keepDraft=0;},600);
   try{
    if(t.k==='fs')fsToggle();
@@ -17462,6 +17490,7 @@ var APP_VER='v75';
   var id=el.id,q;
   if(id==='cellModal')return G('ceSave');
   if(id==='mkModal')return G('mkSave');
+  if(id==='ynModal')return G('ynSave');
   if(id==='genModal'){var g=G('genCard'),ids=['cfYes','szGo','fAdd','cAdd','fbGo','pwSetGo','formGo','oAdd','actGo','pjOk','soGo'];for(var i=0;i<ids.length;i++){q=g&&g.querySelector('#'+ids[i]);if(q&&q.offsetParent!==null)return q;}return null;}
   if(id==='scanModal'||id==='cmpModal'){var a=el.querySelectorAll('.scOk');for(var j=0;j<a.length;j++)if(a[j].offsetParent!==null&&!a[j].disabled)return a[j];}
   return null;
@@ -17500,6 +17529,52 @@ var APP_VER='v75';
  }
  setTimeout(chk,3000);setInterval(chk,300000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});
+
+ /* --- ask before closing a dialog that has unsaved edits --- */
+ var GEN_SAVE=['szGo','fAdd','cAdd','fbGo','pwSetGo','formGo','oAdd','actGo','pjOk'];
+ function genSave(){var g=G('genCard');if(!g)return null;for(var i=0;i<GEN_SAVE.length;i++){var q=g.querySelector('#'+GEN_SAVE[i]);if(q&&q.offsetParent!==null)return q;}return null;}
+ function savePrimary(el){
+  if(!el||!el.id)return null;
+  if(el.id==='cellModal')return window.__ceDirty?G('ceSave'):null;
+  if(el.id==='mkModal')return (typeof MK!=='undefined'&&MK&&MK.stack&&MK.stack.length>1)?G('mkSave'):null;
+  if(el.id==='genModal'){var b=genSave();return (b&&el._dirtyBtn===b)?b:null;}
+  return null;
+ }
+ document.addEventListener('input',function(e){var gm=G('genModal');if(gm&&!gm.hidden&&gm.contains(e.target)){var b=genSave();if(b)gm._dirtyBtn=b;}},true);
+ document.addEventListener('change',function(e){var gm=G('genModal');if(gm&&!gm.hidden&&gm.contains(e.target)){var b=genSave();if(b)gm._dirtyBtn=b;}},true);
+ function askSave(el,btn){
+  var yn=G('ynModal');
+  if(!yn){yn=document.createElement('div');yn.className='overlay';yn.id='ynModal';yn.hidden=true;yn.innerHTML='<div class="modalCard"><div class="confirmCard"><div class="ttl" id="ynT"></div><div class="msg" id="ynM"></div></div><div class="btnsRow" style="flex-wrap:wrap"><button class="pill black" id="ynSave" style="flex:1;justify-content:center"></button><button class="pill white" id="ynDisc" style="flex:1;justify-content:center;color:var(--danger)"></button></div><div class="btnsRow"><button class="pill white" id="ynStay" style="flex:1;justify-content:center"></button></div></div>';document.body.appendChild(yn);}
+  G('ynT').textContent='✏️ '+pL('تعديلات لم تُحفظ','Unsaved changes');
+  G('ynM').textContent=pL('عدّلت حاجة ولسه ما اتحفظتش. تحفظها قبل ما تقفل؟','You changed something and it is not saved yet. Save it before closing?');
+  G('ynSave').textContent='✓ '+pL('حفظ','Save');G('ynDisc').textContent=pL('تجاهل التعديل','Discard');G('ynStay').textContent=pL('رجوع للتعديل','Keep editing');
+  var done=function(){yn.hidden=true;};
+  G('ynSave').onclick=function(){done();btn.click();};
+  G('ynDisc').onclick=function(){done();window.__keepDraft=0;
+   if(el.id==='genModal')el.hidden=true;else closeOverlay(el.id);};
+  G('ynStay').onclick=done;
+  yn._shownAt=Date.now();yn.hidden=false;
+ }
+ function tryAsk(el){var b=savePrimary(el);if(!b)return false;askSave(el,b);return true;}
+ document.addEventListener('click',function(e){
+  var t=e.target,x=t.closest&&t.closest('button.x');
+  if(x){var ov=x.closest('.overlay');if(ov&&ov.id!=='ynModal'&&tryAsk(ov)){e.preventDefault();e.stopPropagation();return;}}
+  if(t.classList&&t.classList.contains('overlay')&&t.id&&t.id!=='ynModal'){if(t._shownAt&&Date.now()-t._shownAt<500)return;if(tryAsk(t)){e.preventDefault();e.stopPropagation();}}
+ },true);
+ document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape')return;
+  var L=layers();if(!L.length||L[0].k!=='ov'||L[0].el.id==='ynModal')return;
+  if(tryAsk(L[0].el)){e.preventDefault();e.stopPropagation();}
+ },true);
+
+ /* --- double click / double tap on the picture preview opens the image editor --- */
+ var lastPv=0,lastPvEl=null;
+ document.addEventListener('click',function(e){
+  var t=e.target;if(!t||t.tagName!=='IMG'||(t.id!=='ceImgPrev'&&t.id!=='ceCamPrev'))return;
+  var now=Date.now();
+  if(lastPvEl===t&&now-lastPv<400){lastPv=0;var b=G(t.id==='ceImgPrev'?'ceImgEdit':'ceCamEdit');if(b&&b.offsetParent!==null){e.preventDefault();b.click();}return;}
+  lastPv=now;lastPvEl=t;
+ },true);
  /* --- save indicator --- */
  var ind=document.createElement('span');ind.id='svInd';
  var box=document.querySelector('#projHdr .pnameBox');
@@ -17521,6 +17596,7 @@ var APP_VER='v75';
  var DK='say_ce_draft',IDS=['ceText','ceNum','ceDate','ceLink','ceFormula','ceCalc','ceQr','ceVideoUrl'],tmr=0;
  function dSave(){
   var cm=G('cellModal');if(!cm||cm.hidden||!window.__ceDirty||typeof CE==='undefined'||!CE)return;
+  if(/^(image|camera|audio|video|file)$/.test(CE.type)){try{localStorage.removeItem(DK);}catch(e){}return;}
   var d={p:(pReg()||{}).active||'',r:CE.r,c:CE.c,t:CE.type,f:{},rating:CE.rating||0,sel:CE.selVal||'',bool:CE.boolVal||'',color:G('ceColor').value,bg:G('ceBg').value,bold:G('ceBold').checked,ts:Date.now()};
   IDS.forEach(function(id){var e=G(id);if(e)d.f[id]=e.value;});
   try{localStorage.setItem(DK,JSON.stringify(d));}catch(e){}
@@ -17534,21 +17610,34 @@ var APP_VER='v75';
  document.addEventListener('click',function(e){var cm=G('cellModal');if(cm&&!cm.hidden&&cm.contains(e.target)&&e.target.closest('#typeGrid button,#ceBody button')){window.__ceDirty=1;clearTimeout(tmr);tmr=setTimeout(dSave,300);}},true);
  document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(tmr);dSave();}});
  window.addEventListener('pagehide',function(){clearTimeout(tmr);dSave();});
- function restore(){
-  var d;try{d=JSON.parse(localStorage.getItem(DK)||'null');}catch(e){d=null;}
-  if(!d)return;
-  var ok=d.ts&&Date.now()-d.ts<7*864e5&&((pReg()||{}).active||'')===d.p&&S.data[d.r]&&S.data[d.r][d.c];
-  if(!ok){try{localStorage.removeItem(DK);}catch(e){}return;}
-  if(document.querySelector('.overlay:not([hidden]),.scOv:not([hidden])')){setTimeout(restore,1500);return;}
-  openCell(d.r,d.c);
-  CE.type=d.t;CE.rating=d.rating;CE.selVal=d.sel;CE.boolVal=d.bool;
-  markType();renderCEBody();
-  Object.keys(d.f).forEach(function(id){var e=G(id);if(e)e.value=d.f[id];});
-  G('ceColor').value=d.color||'#111111';G('ceBg').value=d.bg||'#ffffff';G('ceBold').checked=!!d.bold;
-  window.__ceDirty=1;
-  toast(pL('رجّعت اللي كنت بتكتبه في الخلية '+colName(d.c)+(d.r+1),'Restored your unsaved edit in cell '+colName(d.c)+(d.r+1)));
+
+ var MEDIA=/^(image|camera|audio|video|file)$/;
+ function readD(){var d;try{d=JSON.parse(localStorage.getItem(DK)||'null');}catch(e){d=null;}return d;}
+ function purge(){
+  var d=readD();if(!d)return;
+  var bad=!d.ts||Date.now()-d.ts>864e5||MEDIA.test(d.t||'')||((pReg()||{}).active||'')!==d.p;
+  if(bad){try{localStorage.removeItem(DK);}catch(e){}}
  }
- setTimeout(restore,1200);
+ setTimeout(purge,300);
+ /* the draft is only offered when the user opens that same cell; nothing opens by itself */
+ var oc2=openCell;
+ openCell=function(r,c){
+  var x=oc2.apply(this,arguments);
+  setTimeout(function(){
+   var d=readD();
+   if(!d||d.r!==r||d.c!==c||((pReg()||{}).active||'')!==d.p||MEDIA.test(d.t||'')||Date.now()-d.ts>864e5)return;
+   var cm=G('cellModal');if(!cm||cm.hidden||typeof CE==='undefined'||!CE||CE.r!==r||CE.c!==c)return;
+   try{localStorage.removeItem(DK);}catch(e){}
+   uiConfirm(pL('فيه نص غير محفوظ في الخلية دي من آخر مرة. ترجّعه؟','There is unsaved text from last time in this cell. Restore it?'),function(){
+    CE.type=d.t;CE.rating=d.rating;CE.selVal=d.sel;CE.boolVal=d.bool;
+    markType();renderCEBody();
+    Object.keys(d.f).forEach(function(id){var e=G(id);if(e)e.value=d.f[id];});
+    G('ceColor').value=d.color||'#111111';G('ceBg').value=d.bg||'#ffffff';G('ceBold').checked=!!d.bold;
+    window.__ceDirty=1;
+   },pL('مسودة','Draft'));
+  },250);
+  return x;
+ };
 })();
 function pL(a,e){return S.lang==='ar'?a:e;}
 function pid(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
