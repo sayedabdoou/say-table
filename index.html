@@ -16991,7 +16991,7 @@ function licState(){
   why='expired';
  }
  if(tamper)return {s:'locked',why:'clock'};
- var left=LIC.tStart+3*DAYMS-now;
+ var left=LIC.tStart+3*DAYMS-now;var tot3=left+now-LIC.tStart;if(left>tot3)left=tot3;
  if(left>0&&why!=='expired')return {s:'trial',left:left};
  return {s:'locked',why:why,exp:exp};
 }
@@ -17541,7 +17541,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v99';
+var APP_VER='v100';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
