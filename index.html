@@ -17112,7 +17112,7 @@ function openRating(pre){
   +(sent?'<div class="small" style="margin-bottom:8px">'+esc(pL('شكرًا لك! وصلنا تقييمك.','Thank you! We received your rating.'))+'</div>'
    :'<div id="fbStars" style="text-align:center;direction:ltr">'+stars+'</div>'
    +'<label>'+esc(pL('اسمك (اختياري)','Your name (optional)'))+'</label><input type="text" id="fbName" maxlength="40" autocomplete="off" value="'+esc(o.name||'')+'">'
-   +'<label>'+esc(pL('تعليق (اختياري)','Comment (optional)'))+'</label><textarea id="fbCmt" maxlength="500" rows="3" style="width:100%;box-sizing:border-box"></textarea>'
+   +'<label>'+esc(pL('تعليق (اختياري)','Comment (optional)'))+'</label><textarea id="fbCmt" maxlength="500" rows="3" placeholder="'+esc(pL('اكتب لنا رأيك ورسالتك توصل وبفضل اقتراحك تطبيقنا يكمل','Tell us what you think. Your message reaches us and your suggestion helps the app grow.'))+'" style="width:100%;box-sizing:border-box"></textarea>'
    +'<div class="btnsRow"><button class="pill black" id="fbGo" style="flex:1;justify-content:center">'+esc(pL('إرسال التقييم','Send rating'))+'</button></div>'
    +'<div class="small" id="fbMsg" style="min-height:16px">'+(o.q?esc(pL('تقييمك محفوظ وهيتبعت لما يتوفر اتصال.','Your rating is saved and will be sent when you are online.')):'')+'</div>'));
  wireGenClose();
@@ -17541,7 +17541,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v98';
+var APP_VER='v99';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -19832,6 +19832,77 @@ window.__toast=function(m,k){return toast(m,k);};
   if(filled)uiConfirm(pL('فيه خلايا مليانة في مكان اللصق. لو كملت هتتبدل بالخلايا المنسوخة. تقدر ترجع بزر التراجع ↩. تكمل؟','Some target cells have content. Continuing replaces them with the copied cells. You can undo with ↩. Continue?'),go);
   else go();
  };
+})();
+
+/* v99: stop Chrome autofill into header/code boxes, no forced capitals in code/password boxes, "+" under the row numbers, bottom "+" centred on the data columns */
+(function(){
+ var HID={hdrName:'name',hdrDate:'date',hdrDept:'dept',hdrPerson:'person',hdrAddr:'addr'};
+ var PWID={lockInput:1,ownInput:1,actCode:1,licCode:1,pwOld:1,pwNew:1,pwSet:1};
+ function fix(el){
+  if(!el||el.nodeType!==1||el.tagName!=='INPUT')return;
+  var id=el.id;
+  if(HID[id]){el.setAttribute('autocomplete','off');el.setAttribute('name','x_'+id+'_nf');el.setAttribute('data-lpignore','true');return;}
+  if(PWID[id]||el.type==='password'){
+   el.setAttribute('autocapitalize','off');el.setAttribute('autocorrect','off');el.setAttribute('spellcheck','false');
+   if(id==='licCode'){el.setAttribute('autocomplete','off');el.setAttribute('name','x_code_nf');}
+   else if(el.type==='password'||PWID[id]){el.setAttribute('autocomplete','new-password');}
+   el.setAttribute('data-lpignore','true');
+  }
+ }
+ function scan(root){try{[].forEach.call((root||document).querySelectorAll('input'),fix);}catch(e){}}
+ scan();
+ try{new MutationObserver(function(ms){ms.forEach(function(m){[].forEach.call(m.addedNodes,function(n){if(n.nodeType===1){fix(n);if(n.querySelectorAll)scan(n);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+ /* the header saves only what the user types in the focused box; an autofilled value is dropped */
+ function restoreHdr(){
+  try{for(var id in HID){var el=document.getElementById(id);if(el&&document.activeElement!==el&&el.value!==(S.hdr[HID[id]]||''))el.value=S.hdr[HID[id]]||'';}}catch(e){}
+  ['licCode','actCode'].forEach(function(id){var el=document.getElementById(id);if(el&&document.activeElement!==el&&el.value&&/@/.test(el.value))el.value='';});
+ }
+ document.addEventListener('input',function(e){
+  var t=e.target;if(!t||!t.id)return;
+  if(HID[t.id]&&document.activeElement!==t){e.stopImmediatePropagation();t.value=S.hdr[HID[t.id]]||'';}
+  else if((t.id==='licCode'||t.id==='actCode')&&document.activeElement!==t){e.stopImmediatePropagation();t.value='';}
+ },true);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden){restoreHdr();setTimeout(restoreHdr,300);setTimeout(restoreHdr,1500);}});
+ window.addEventListener('pageshow',restoreHdr);window.addEventListener('focus',function(){restoreHdr();setTimeout(restoreHdr,400);});
+ setInterval(restoreHdr,1000);
+
+ /* "+" under the row numbers + centred bottom "+" */
+ function cpyStyle(dst,src){var cs=getComputedStyle(src);['background-color','background-image','color','box-shadow','border-radius'].forEach(function(p){dst.style.setProperty(p,cs.getPropertyValue(p),'important');});}
+ function place(){
+  var tbl=document.getElementById('mainTable');if(!tbl)return;
+  var a=document.getElementById('inlineAddRow');if(!a)return;
+  var tr=a.parentNode,th=tr.querySelector('th.rowh');
+  var rows=[].filter.call(tbl.querySelectorAll('tbody tr th.rowh'),function(h){return h!==th&&h.parentNode.querySelector('td[data-r]');});
+  if(th&&rows.length){
+   var src=rows[rows.length-1];cpyStyle(th,src);
+   var cs=getComputedStyle(src);
+   th.style.setProperty('text-align','center','important');th.style.setProperty('cursor','pointer','important');
+   th.style.setProperty('font-weight','900','important');th.style.setProperty('font-size','20px','important');th.style.setProperty('color',cs.color,'important');
+   if(th.textContent!=='+'){th.textContent='+';th.title='+';}
+   th.setAttribute('data-addrow','1');
+  }
+  /* centre the bottom + on the data columns */
+  var cells=[].slice.call(tbl.querySelectorAll('tbody tr:first-child td[data-r]'));
+  if(!cells.length)return;
+  var f=cells[0].getBoundingClientRect(),l=cells[cells.length-1].getBoundingClientRect();
+  var dm=(Math.min(f.left,l.left)+Math.max(f.right,l.right))/2;
+  function setPad(n){if(n>0){a.style.paddingLeft=n+'px';a.style.paddingRight='0px';}else{a.style.paddingRight=(-n)+'px';a.style.paddingLeft='0px';}}
+  function mid(){var rg=document.createRange();rg.selectNodeContents(a);var g=rg.getBoundingClientRect();return (g.left+g.right)/2;}
+  if(Math.abs(dm-mid())<0.8)return;
+  var net=0,Z=1;setPad(0);var pm=mid();
+  for(var k=0;k<6;k++){
+   var diff=dm-pm;if(Math.abs(diff)<0.6)break;
+   var d=2*diff/Z;net+=d;setPad(net);var pm2=mid();
+   if(Math.abs(d)>0.5){var z2=(pm2-pm)/(d/2);if(z2>0.2&&z2<8)Z=z2;}
+   pm=pm2;
+  }
+ }
+ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('th[data-addrow]');if(t){e.preventDefault();e.stopPropagation();try{addRows(1);}catch(x){}}},true);
+ var rt=renderTable;renderTable=function(){var x=rt.apply(this,arguments);try{place();setTimeout(place,60);}catch(e){}return x;};
+ window.addEventListener('resize',function(){setTimeout(place,30);});
+ setInterval(function(){try{place();}catch(e){}},1500);
+ window.__v99place=place;
+ try{place();setTimeout(place,500);}catch(e){}
 })();
 
 /* ===== v71: back button layers, save indicator, cell draft ===== */
