@@ -17541,7 +17541,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v104';
+var APP_VER='v105';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -20060,11 +20060,38 @@ window.__toast=function(m,k){return toast(m,k);};
   c.style.cssText='position:absolute;top:-7px;right:-8px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#e53935;color:#fff;font:700 9px/14px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;letter-spacing:0';
   return b;
  }
+
+ /* envelope beside PRO: its outer edge (with the badge) lines up with the right edge of the button row below; PRO moves inward only if needed */
+ function placeEnv(br,b,n){
+  var rs=document.getElementById('rateStars'),hv=document.getElementById('hvBtn');
+  br.style.paddingRight='';if(rs)rs.style.transform='';if(hv)hv.style.transform='';
+  if(!n||!b)return;
+  if(getComputedStyle(document.body).direction==='ltr'){
+   var l0=rs?rs.getBoundingClientRect().left:0;br.style.paddingRight='32px';
+   if(rs)rs.style.transform='translateX('+(l0-rs.getBoundingClientRect().left)+'px)';
+   b.style.left='auto';b.style.right='10px';
+   if(hv){var q=br.getBoundingClientRect(),hr2=hv.getBoundingClientRect();if(hr2.right+2>q.left&&hr2.left<q.right)hv.style.transform='translateX('+(-(hr2.right+4-q.left))+'px)';}
+   return;}
+  var bw=br.parentElement,bb=bw.getBoundingClientRect(),tgt=0,top=1e9;
+  [].forEach.call(document.querySelectorAll('.pill,button'),function(x){
+   if(x.closest('.brand,#licLock,.modal,.overlay'))return;var q=x.getBoundingClientRect();
+   if(q.width<=0||q.height<=0||q.top<bb.bottom-2||q.top>bb.bottom+90)return;
+   if(q.top<top-3){top=q.top;tgt=q.right;}else if(Math.abs(q.top-top)<=3&&q.right>tgt)tgt=q.right;});
+  if(!tgt)return;
+  var r0=br.getBoundingClientRect(),boxR=tgt-10;
+  var pad=Math.max(0,Math.ceil(r0.right-(boxR-20-4)));
+  var s0=rs?rs.getBoundingClientRect().left:0;
+  if(pad)br.style.paddingRight=pad+'px';
+  var r1=br.getBoundingClientRect();
+  if(pad){if(rs)rs.style.transform='translateX('+(s0-rs.getBoundingClientRect().left)+'px)';if(hv){var hr=hv.getBoundingClientRect();if(hr.right+2>r1.left&&hr.left<r1.right)hv.style.transform='translateX('+(-(hr.right+4-r1.left))+'px)';}}
+  b.style.left=(boxR-20-r1.left)+'px';b.style.right='auto';
+ }
  function paintUser(){
   var n=(H.jget(UK)||[]).length;
   var br=document.querySelector('.brand');
-  if(br){var b=envBox('repEnv',n,'position:absolute;left:calc(100% + 6px);top:3px;display:inline-flex;color:var(--ink,#0f3d24);pointer-events:none;z-index:5;font-size:0');
-   if(b){if(getComputedStyle(br).position==='static')br.style.position='relative';if(!b.parentNode)br.appendChild(b);}}
+  if(br){var b=envBox('repEnv',n,'position:absolute;top:3px;display:inline-flex;color:var(--ink,#0f3d24);pointer-events:none;z-index:5;font-size:0');
+   if(b){if(getComputedStyle(br).position==='static')br.style.position='relative';if(!b.parentNode)br.appendChild(b);}
+   placeEnv(br,b,n);}
   var lb=document.getElementById('licRateBtn');
   if(lb){var e2=envBox('repEnvLock',n,'position:relative;display:inline-flex;margin-inline-start:6px;color:inherit;font-size:0');if(e2&&!e2.parentNode)lb.appendChild(e2);}
  }
@@ -20100,9 +20127,16 @@ window.__toast=function(m,k){return toast(m,k);};
   if(window.__lockRate){var g=document.getElementById('genModal');if(g&&!g.hidden){ensureLockBtn();return;}}
   var r=oll.apply(this,arguments);ensureLockBtn();return r;
  };
+ window.addEventListener('resize',function(){setTimeout(function(){paintUser();paintOwner();},120);});setTimeout(paintUser,1200);
  function paintOwner(){
   var n=parseInt(localStorage.getItem(OC)||'0',10)||0;
-  badge(document.getElementById('settingsBtn'),'ownBadge',n,false);
+  var g=document.getElementById('settingsBtn'),oe=document.getElementById('ownEnv'),sm=window.innerWidth<600;
+  if(g&&n){if(!oe){oe=document.createElement('span');oe.id='ownEnv';oe.setAttribute('aria-hidden','true');oe.innerHTML=ENVSVG+'<b></b>';}
+   oe.style.cssText=(sm?'position:absolute;'+(getComputedStyle(document.body).direction==='ltr'?'right':'left')+':-34px;top:0;width:30px;height:100%;':'position:relative;width:30px;height:32px;')+'display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--ink,#0f3d24);pointer-events:none;font-size:0';
+   var c=oe.querySelector('b');c.textContent=n>9?'9+':String(n);c.style.cssText='position:absolute;top:'+(sm?'-3':'1')+'px;right:0;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#e53935;color:#fff;font:700 9px/14px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;letter-spacing:0';
+   if(sm){if(oe.parentNode!==g)g.appendChild(oe);}else if(oe.previousSibling!==g&&g.parentNode)g.parentNode.insertBefore(oe,g.nextSibling);}
+  else if(oe)oe.remove();
+  var ob=document.getElementById('ownBadge');if(ob)ob.remove();
   badge(document.getElementById('clRates'),'ownBadge2',n,false);
  }
  function userCheck(){
