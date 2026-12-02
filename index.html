@@ -17541,7 +17541,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v107';
+var APP_VER='v108';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -19966,7 +19966,7 @@ window.__toast=function(m,k){return toast(m,k);};
     var d=document.createElement('div');d.id='ownRep';
     d.style.cssText='margin-top:10px;border-top:1px solid var(--border,rgba(0,0,0,.12));padding-top:8px';
     d.innerHTML='<div style="font-weight:800;margin-bottom:6px">'+esc(pL('ردود المالك','Owner replies'))+'</div>'
-     +list.map(function(x){return '<div style="background:rgba(0,0,0,.05);border-radius:10px;padding:8px 10px;line-height:1.6;margin-bottom:6px"><div class="small" style="opacity:.7;margin-bottom:2px">'+esc(pL('رسالة من المالك','Message from the owner'))+(x.at?' · <span lang="en" dir="ltr" class="num">'+esc(dstr(x.at))+'</span>':'')+'</div>'+esc(x.text)+'</div>';}).join('');
+     +list.slice().sort(function(p,q){return (q.id==='_all'?1:0)-(p.id==='_all'?1:0);}).map(function(x){var bc=x.id==='_all';return '<div class="'+(bc?'ownBc':'ownPv')+'" style="'+(bc?'background:rgba(28,166,76,.14);border:2px solid #1ca64c;':'background:rgba(0,0,0,.05);border:1px solid var(--border,rgba(0,0,0,.12));')+'border-radius:10px;padding:8px 10px;line-height:1.6;margin-bottom:6px"><div class="small" style="'+(bc?'font-weight:800;color:#12803a;opacity:1;font-size:13px;':'opacity:.7;')+'margin-bottom:2px">'+esc(bc?pL('📢 رسالة عامة من المالك','📢 Public message from the owner'):pL('↩ رد خاص من المالك','↩ Private reply from the owner'))+(x.at?' · <span lang="en" dir="ltr" class="num">'+esc(dstr(x.at))+'</span>':'')+'</div>'+esc(x.text)+'</div>';}).join('');
     m.parentNode.appendChild(d);
     var seen=jget(SK)||{};list.forEach(function(x){seen[x.id]=x.text.length+':'+x.at;});jset(SK,seen);
    });
@@ -20003,9 +20003,9 @@ window.__toast=function(m,k){return toast(m,k);};
     var card=btn.closest('.orCard'),id=card.getAttribute('data-id'),act=card.querySelector('.orAct');
     var fs0='width:100%;box-sizing:border-box;margin-top:3px';
     act.innerHTML='<div class="small" style="font-weight:800">'+esc(pL('الرد بالعربي','Reply in Arabic'))+'</div><textarea class="orTx orAr" dir="rtl" rows="2" maxlength="300" style="'+fs0+'"></textarea>'
-     +'<div style="display:flex;gap:6px;justify-content:center;margin:6px 0"><button type="button" class="pill white orT1" style="font-size:12px;padding:3px 9px">🌐 '+esc(pL('ترجم للإنجليزي ↓','To English ↓'))+'</button><button type="button" class="pill white orT2" style="font-size:12px;padding:3px 9px">🌐 '+esc(pL('ترجم للعربي ↑','To Arabic ↑'))+'</button></div>'
      +'<div class="small" style="font-weight:800">'+esc(pL('الرد بالإنجليزي','Reply in English'))+'</div><textarea class="orEn" dir="ltr" rows="2" maxlength="300" style="'+fs0+'"></textarea>'
      +'<div class="small" style="opacity:.7;margin-top:3px">'+esc(pL('كل مستخدم يشوف الرد بلغة واجهته. لو كتبت لغة واحدة الكل يشوفها.','Each user sees the reply in their UI language. If you fill only one, everyone sees it.'))+'</div>'
+     +'<div class="orSwH" style="margin-top:8px"></div>'
      +'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pill black orSend" style="flex:1;justify-content:center">'+esc(pL('إرسال الرد','Send reply'))+'</button><button type="button" class="pill white orCancel" style="justify-content:center">'+esc(pL('إلغاء','Cancel'))+'</button></div><div class="small orMsg" style="min-height:16px"></div>';
     var tx=act.querySelector('.orTx'),tx2=act.querySelector('.orEn'),pv=btn.getAttribute('data-t')||'';
     if(/[\u0600-\u06FF]/.test(pv))tx.value=pv;else tx2.value=pv;try{tx.focus();}catch(e){}
@@ -20014,8 +20014,7 @@ window.__toast=function(m,k){return toast(m,k);};
      bb.disabled=true;mg.textContent=pL('بترجم...','Translating...');
      window.__v107tr(v,f,t).then(function(o){dst.value=o.slice(0,300);mg.textContent=pL('راجع الترجمة وعدّلها قبل الإرسال.','Review and edit the translation before sending.');bb.disabled=false;})
       .catch(function(){mg.textContent=pL('الترجمة المجانية مش متاحة دلوقتي. اكتب النص يدوي.','Free translation is unavailable now. Type the text by hand.');bb.disabled=false;});}
-    act.querySelector('.orT1').onclick=function(){doT(tx,tx2,'ar','en',this);};
-    act.querySelector('.orT2').onclick=function(){doT(tx2,tx,'en','ar',this);};
+    act.querySelector('.orSwH').appendChild(window.__v107sw(function(code){if(code==='en')doT(tx,tx2,'ar','en',{});else doT(tx2,tx,'en','ar',{});}).el);
     act.querySelector('.orCancel').onclick=function(){openOwnerRatings();};
     act.querySelector('.orSend').onclick=function(){
      var va=(tx.value||'').trim().slice(0,300),ve=(tx2.value||'').trim().slice(0,300),v=va||ve,mg=act.querySelector('.orMsg');
@@ -20278,19 +20277,24 @@ window.__toast=function(m,k){return toast(m,k);};
  var st2=document.createElement('style');
  st2.textContent='.trSw .tsO{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center;color:var(--onink,#fff);font-weight:800;font-size:13px;white-space:nowrap;user-select:none}.trSw .n{background:var(--acc)!important}.trRow{margin-top:4px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.trB{border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:1px 9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;line-height:1.6}.trCh{border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:1px 9px;font:inherit;font-size:12px;cursor:pointer;line-height:1.6}.trOut{margin-top:4px;padding:5px 8px;border-radius:8px;background:rgba(28,166,76,.12);line-height:1.6;white-space:pre-wrap;word-break:break-word}.trOut small{display:block;opacity:.7}';
  document.head.appendChild(st2);
+ function mkSw(onPick){
+  var sw=document.createElement('div');sw.className='dkSw trSw';sw.setAttribute('role','group');sw.style.cssText='width:100%;margin-top:6px;flex:none';
+  var kn=document.createElement('span');kn.className='n';kn.style.opacity='0';sw.appendChild(kn);
+  [['en','English'],['ar','عربي']].forEach(function(l,i){
+   var h=document.createElement('span');h.className='tsO';h.textContent=l[1];h.setAttribute('role','button');h.setAttribute('tabindex','0');h.style.cssText='cursor:pointer;-webkit-tap-highlight-color:transparent;'+(l[0]==='en'?'direction:ltr;':'');
+   function go(e){e.stopPropagation();e.preventDefault();kn.style.opacity='1';sw.classList.toggle('on',i===1);onPick(l[0],l[1]);}
+   h.onclick=go;h.onkeydown=function(e){if(e.key==='Enter'||e.key===' ')go(e);};sw.appendChild(h);});
+  return {el:sw,reset:function(){kn.style.opacity='0';}};
+ }
+ window.__v107sw=mkSw;
  function addTr(host,getText,langs){
   if(host.getAttribute('data-tr'))return;host.setAttribute('data-tr','1');
   if(langs.length===2){
-   var sw=document.createElement('div');sw.className='dkSw trSw';sw.setAttribute('role','group');sw.style.cssText='width:100%;margin-top:6px;flex:none';
-   var kn=document.createElement('span');kn.className='n';kn.style.opacity='0';sw.appendChild(kn);
    var oo=document.createElement('div');
-   [['en','English'],['ar','عربي']].forEach(function(l,i){
-    var h=document.createElement('span');h.className='tsO';h.textContent=l[1];h.setAttribute('role','button');h.setAttribute('tabindex','0');h.style.cssText='cursor:pointer;-webkit-tap-highlight-color:transparent;'+(l[0]==='en'?'direction:ltr;':'');
-    function go(e){e.stopPropagation();e.preventDefault();kn.style.opacity='1';sw.classList.toggle('on',i===1);oo.innerHTML='';var o=document.createElement('div');o.className='trOut';o.textContent='...';oo.appendChild(o);
-     tr(getText(),'Autodetect',l[0]).then(function(x){o.innerHTML='<small>🌐 '+esc(l[1])+' · '+esc(pL('ترجمة آلية','machine translation'))+'</small>';var d=document.createElement('div');d.textContent=x;o.appendChild(d);})
-     .catch(function(){o.textContent=pL('الترجمة المجانية مش متاحة دلوقتي.','Free translation is unavailable now.');});}
-    h.onclick=go;h.onkeydown=function(e){if(e.key==='Enter'||e.key===' ')go(e);};sw.appendChild(h);});
-   host.appendChild(sw);host.appendChild(oo);return;
+   var S2=mkSw(function(code,nm){oo.innerHTML='';var o=document.createElement('div');o.className='trOut';o.textContent='...';oo.appendChild(o);
+     tr(getText(),'Autodetect',code).then(function(x){o.innerHTML='<small>🌐 '+esc(nm)+' · '+esc(pL('ترجمة آلية','machine translation'))+'</small>';var d=document.createElement('div');d.textContent=x;o.appendChild(d);})
+     .catch(function(){o.textContent=pL('الترجمة المجانية مش متاحة دلوقتي.','Free translation is unavailable now.');});});
+   host.appendChild(oo);host.appendChild(S2.el);return;
   }
   var row=document.createElement('div');row.className='trRow';
   var b=document.createElement('button');b.type='button';b.className='trB';b.textContent='🌐 '+pL('ترجمة','Translate');
@@ -20305,6 +20309,14 @@ window.__toast=function(m,k){return toast(m,k);};
  }
  var OWN=[['ar','العربية'],['en','English']],scanT=0;
  function scan(){
+  try{
+   var sm=document.getElementById('orSum');
+   if(sm&&!document.getElementById('bcInline')){
+    var bx=document.createElement('div');bx.id='bcInline';bx.style.cssText='border:1.5px solid var(--ink);border-radius:14px;padding:10px;margin-bottom:10px;background:var(--card)';
+    bx.innerHTML='<div style="font-weight:800;margin-bottom:4px">📨 '+esc(pL('رسالة لكل المستخدمين','Message to all users'))+'</div><div class="bcRoot"></div>';
+    sm.parentNode.insertBefore(bx,sm);buildCompose(bx.querySelector('.bcRoot'),64);
+   }
+  }catch(e){}
   try{
    var orp=document.getElementById('ownRep'),go=document.getElementById('fbGo'),fm=document.getElementById('fbMsg');
    if(orp&&go&&fm&&go.parentNode&&go.parentNode.parentNode===orp.parentNode){
@@ -20325,26 +20337,25 @@ window.__toast=function(m,k){return toast(m,k);};
   }catch(e){}
  }
  new MutationObserver(function(){clearTimeout(scanT);scanT=setTimeout(scan,80);}).observe(document.body,{childList:true,subtree:true});
- function openBroadcast(){
-  var fs='width:100%;box-sizing:border-box;padding:10px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:inherit;min-height:84px;resize:vertical';
-  openGen('<div class="pjHead"><h3>📨 '+esc(pL('رسالة لكل المستخدمين','Message to all users'))+'</h3><button class="x" data-gc>✕</button></div>'
-   +'<div id="bcBox"><div class="small" style="margin-bottom:6px;opacity:.8">'+esc(pL('هتظهر لكل الأجهزة في المظروف جنب PRO لحد ما يشوفوها. مستخدم العربي يشوف النص العربي، والإنجليزي يشوف الإنجليزي. لو كتبت لغة واحدة الكل يشوفها. رسالة جديدة بتحل محل القديمة.','Shows on every device in the envelope beside PRO until seen. Arabic-UI users see the Arabic text, English-UI users the English text. If you fill only one, everyone sees it. A new message replaces the old one.'))+'</div>'
-   +'<div style="font-weight:800;margin:6px 0 3px">'+esc(pL('النص العربي','Arabic text'))+'</div><textarea id="bcAr" dir="rtl" maxlength="500" style="'+fs+'"></textarea>'
-   +'<div style="display:flex;gap:8px;justify-content:center;margin:8px 0"><button class="pill black" id="bcToEn" type="button">🌐 '+esc(pL('ترجم إلى الإنجليزي ↓','Translate to English ↓'))+'</button><button class="pill black" id="bcToAr" type="button">🌐 '+esc(pL('ترجم إلى العربي ↑','Translate to Arabic ↑'))+'</button></div>'
-   +'<div style="font-weight:800;margin:0 0 3px">'+esc(pL('النص الإنجليزي','English text'))+'</div><textarea id="bcEn" dir="ltr" maxlength="500" style="'+fs+'"></textarea>'
-   +'<div id="bcMsg" class="small" style="min-height:18px;margin:6px 0"></div>'
-   +'<button class="pill green" id="bcGo" style="width:100%;justify-content:center">'+esc(pL('إرسال للجميع','Send to everyone'))+'</button></div>');
-  wireGenClose();
-  var go=document.getElementById('bcGo'),A=document.getElementById('bcAr'),E=document.getElementById('bcEn'),mg=document.getElementById('bcMsg'),armed=false;
-  function doTr(src,dst,f,t,b){
+ function buildCompose(root,rows){
+  var fs='width:100%;box-sizing:border-box;padding:10px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:inherit;min-height:'+rows+'px;resize:vertical';
+  root.innerHTML='<div class="small" style="margin-bottom:6px;opacity:.8">'+esc(pL('هتظهر لكل الأجهزة في المظروف جنب PRO لحد ما يشوفوها. مستخدم العربي يشوف النص العربي، والإنجليزي يشوف الإنجليزي. لو كتبت لغة واحدة الكل يشوفها. رسالة جديدة بتحل محل القديمة.','Shows on every device in the envelope beside PRO until seen. Arabic-UI users see the Arabic text, English-UI users the English text. If you fill only one, everyone sees it. A new message replaces the old one.'))+'</div>'
+   +'<div style="font-weight:800;margin:6px 0 3px">'+esc(pL('النص العربي','Arabic text'))+'</div><textarea class="bcAr" dir="rtl" maxlength="500" style="'+fs+'"></textarea>'
+   +'<div style="font-weight:800;margin:6px 0 3px">'+esc(pL('النص الإنجليزي','English text'))+'</div><textarea class="bcEn" dir="ltr" maxlength="500" style="'+fs+'"></textarea>'
+   +'<div class="bcMsg small" style="min-height:18px;margin:6px 0"></div>'
+   +'<div class="bcSwH" style="margin-bottom:8px"></div>'
+   +'<button class="pill green bcGo" type="button" style="width:100%;justify-content:center;min-height:40px;margin-top:4px">'+esc(pL('إرسال للجميع','Send to everyone'))+'</button>';
+  var go=root.querySelector('.bcGo'),A=root.querySelector('.bcAr'),E=root.querySelector('.bcEn'),mg=root.querySelector('.bcMsg'),armed=false;
+  function doTr(src,dst,f,t){
    var v=src.value.trim();if(!v){mg.textContent=pL('اكتب النص الأول.','Write the text first.');return;}
    if(dst.value.trim()&&!confirm(pL('الخانة التانية فيها نص. تستبدله بالترجمة؟','The other box has text. Replace it with the translation?')))return;
-   b.disabled=true;mg.textContent=pL('بترجم...','Translating...');
-   tr(v,f,t).then(function(o){dst.value=o.slice(0,500);mg.textContent=pL('راجع الترجمة وعدّلها قبل الإرسال.','Review and edit the translation before sending.');b.disabled=false;armed=false;go.textContent=pL('إرسال للجميع','Send to everyone');})
-   .catch(function(){mg.textContent=pL('الترجمة المجانية مش متاحة دلوقتي. اكتب النص يدوي.','Free translation is unavailable now. Type the text by hand.');b.disabled=false;});
+   mg.textContent=pL('بترجم...','Translating...');
+   tr(v,f,t).then(function(o){dst.value=o.slice(0,500);mg.textContent=pL('راجع الترجمة وعدّلها قبل الإرسال.','Review and edit the translation before sending.');armed=false;go.textContent=pL('إرسال للجميع','Send to everyone');})
+   .catch(function(){mg.textContent=pL('الترجمة المجانية مش متاحة دلوقتي. اكتب النص يدوي.','Free translation is unavailable now. Type the text by hand.');});
   }
-  document.getElementById('bcToEn').onclick=function(){doTr(A,E,'ar','en',this);};
-  document.getElementById('bcToAr').onclick=function(){doTr(E,A,'en','ar',this);};
+  /* English side = translate the Arabic box into English; Arabic side = the reverse */
+  var SW=mkSw(function(code){if(code==='en')doTr(A,E,'ar','en');else doTr(E,A,'en','ar');});
+  root.querySelector('.bcSwH').appendChild(SW.el);
   go.onclick=function(){
    var a=A.value.trim(),e=E.value.trim();if(!a&&!e){mg.textContent=pL('اكتب الرسالة الأول.','Write the message first.');return;}
    if(!armed){armed=true;mg.textContent=pL('هتتبعت لكل المستخدمين. اضغط مرة تانية للتأكيد.','This goes to all users. Press again to confirm.');go.textContent=pL('تأكيد الإرسال','Confirm send');return;}
@@ -20354,6 +20365,10 @@ window.__toast=function(m,k){return toast(m,k);};
     else{go.disabled=false;armed=false;go.textContent=pL('إرسال للجميع','Send to everyone');mg.textContent=(x.status===403)?pL('مرفوض من Firebase (القواعد).','Refused by Firebase (rules).'):pL('فشل الإرسال (','Send failed (')+x.status+')';}
    }).catch(function(){go.disabled=false;armed=false;mg.textContent=pL('فشل الاتصال.','Connection failed.');});
   };
+ }
+ function openBroadcast(){
+  openGen('<div class="pjHead"><h3>📨 '+esc(pL('رسالة لكل المستخدمين','Message to all users'))+'</h3><button class="x" data-gc>✕</button></div><div id="bcBox"></div>');
+  wireGenClose();buildCompose(document.getElementById('bcBox'),84);
  }
  var oc=openCloud;
  openCloud=function(){
