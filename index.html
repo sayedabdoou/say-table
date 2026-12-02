@@ -17541,7 +17541,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v103';
+var APP_VER='v104';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -20050,7 +20050,56 @@ window.__toast=function(m,k){return toast(m,k);};
   b.style.cssText='position:absolute;top:'+(small?'-3':'-5')+'px;right:'+(small?'-4':'-5')+'px;min-width:'+sz+'px;height:'+sz+'px;padding:'+(small?'0':'0 4px')+';box-sizing:border-box;border-radius:9px;background:#e53935;color:#fff;font:700 10px/'+sz+'px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;pointer-events:none;z-index:5';
   b.textContent=small?'':(n>9?'9+':String(n));
  }
- function paintUser(){var u=H.jget(UK)||[];badge(document.getElementById('rateStars'),'repDot',u.length,true);}
+ var ENVSVG='<svg width="20" height="15" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="1.5" width="18" height="13" rx="2.5"/><path d="M2 3.5l8 6 8-6"/></svg>';
+ function envBox(id,n,css){
+  var b=document.getElementById(id);
+  if(!n){if(b)b.remove();return null;}
+  if(!b){b=document.createElement('span');b.id=id;b.setAttribute('aria-hidden','true');b.innerHTML=ENVSVG+'<b></b>';}
+  b.style.cssText=css;
+  var c=b.querySelector('b');c.textContent=n>9?'9+':String(n);
+  c.style.cssText='position:absolute;top:-7px;right:-8px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#e53935;color:#fff;font:700 9px/14px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;letter-spacing:0';
+  return b;
+ }
+ function paintUser(){
+  var n=(H.jget(UK)||[]).length;
+  var br=document.querySelector('.brand');
+  if(br){var b=envBox('repEnv',n,'position:absolute;left:calc(100% + 6px);top:3px;display:inline-flex;color:var(--ink,#0f3d24);pointer-events:none;z-index:5;font-size:0');
+   if(b){if(getComputedStyle(br).position==='static')br.style.position='relative';if(!b.parentNode)br.appendChild(b);}}
+  var lb=document.getElementById('licRateBtn');
+  if(lb){var e2=envBox('repEnvLock',n,'position:relative;display:inline-flex;margin-inline-start:6px;color:inherit;font-size:0');if(e2&&!e2.parentNode)lb.appendChild(e2);}
+ }
+ /* lock screen: rating + owner replies stay available */
+ function lockShown(){var l=document.getElementById('licLock');return !!(l&&!l.hidden);}
+ function ensureLockBtn(){
+  try{
+   var l=document.getElementById('licLock');if(!l||l.hidden)return;
+   var b=document.getElementById('licRateBtn');
+   if(!b){var c=l.querySelector('.licCard'),hr=c&&c.querySelector('hr');if(!c||!hr)return;
+    b=document.createElement('button');b.id='licRateBtn';b.type='button';b.className='pill white';b.style.cssText='width:100%;justify-content:center;gap:6px;margin:6px 0';
+    c.insertBefore(b,hr);
+    b.onclick=openRateFromLock;}
+   var tx=document.getElementById('licRateTx');
+   if(!tx){tx=document.createElement('span');tx.id='licRateTx';b.insertBefore(tx,b.firstChild);}
+   tx.textContent='⭐ '+pL('قيّم التطبيق / ردود المالك','Rate the app / owner replies');
+   paintUser();
+  }catch(e){}
+ }
+ function openRateFromLock(){
+  try{
+   var gm=document.getElementById('genModal');if(!gm)return;
+   window.__lockRate=true;document.body.classList.add('lockRate','ratingOpen');
+   gm.removeAttribute('inert');
+   openRating(0);
+   if(!gm.__lr&&window.MutationObserver){gm.__lr=new MutationObserver(function(){
+    if(gm.hidden&&window.__lockRate){window.__lockRate=false;document.body.classList.remove('lockRate','ratingOpen');if(lockShown())gm.setAttribute('inert','');}
+   });gm.__lr.observe(gm,{attributes:true,attributeFilter:['hidden']});}
+  }catch(e){window.__lockRate=false;document.body.classList.remove('lockRate');}
+ }
+ var oll=licLockUI;
+ licLockUI=function(st){
+  if(window.__lockRate){var g=document.getElementById('genModal');if(g&&!g.hidden){ensureLockBtn();return;}}
+  var r=oll.apply(this,arguments);ensureLockBtn();return r;
+ };
  function paintOwner(){
   var n=parseInt(localStorage.getItem(OC)||'0',10)||0;
   badge(document.getElementById('settingsBtn'),'ownBadge',n,false);
@@ -20109,13 +20158,14 @@ window.__toast=function(m,k){return toast(m,k);};
  try{var pc=document.getElementById('pjCloud');if(pc&&pc.onclick===oc.__prev)pc.onclick=openCloud;}catch(e){}
  try{var pc2=document.getElementById('pjCloud');if(pc2&&typeof pc2.onclick==='function'&&!pc2.__v103){pc2.__v103=1;pc2.onclick=openCloud;}}catch(e){}
  /* sign-out: forget owner counter */
+ ensureLockBtn();
  /* schedule */
  setTimeout(function(){paintUser();paintOwner();tick(true);},6000);
  setInterval(function(){tick(true);},300000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)tick(false);});
  /* dhikr bubble: hug the word */
  var st=document.createElement('style');
- st.textContent='#dkToast{width:fit-content;min-width:0}#dkToast small:empty{display:none}@media(max-width:640px){#dkToast{left:68px;right:auto;max-width:calc(100vw - 78px)}}';
+ st.textContent='body.lockRate #genModal{z-index:10001!important}#dkToast{width:fit-content;min-width:0}#dkToast small:empty{display:none}@media(max-width:640px){#dkToast{left:68px;right:auto;max-width:calc(100vw - 78px)}}';
  document.head.appendChild(st);
 })();
 
