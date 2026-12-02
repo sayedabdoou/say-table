@@ -17541,7 +17541,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v100';
+var APP_VER='v102';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -19903,6 +19903,140 @@ window.__toast=function(m,k){return toast(m,k);};
  setInterval(function(){try{place();}catch(e){}},1500);
  window.__v99place=place;
  try{place();setTimeout(place,500);}catch(e){}
+})();
+
+/* v101 (preview): name + version + device ID line at the bottom of Settings */
+(function(){
+ var os=openSettings;
+ openSettings=function(){
+  var r=os.apply(this,arguments);
+  try{
+   var av=document.getElementById('appVer');if(!av||av.getAttribute('data-v101'))return r;
+   av.setAttribute('data-v101','1');
+   var id=(typeof LIC!=='undefined'&&LIC.dev)||'';
+   var ar=(typeof S!=='undefined'&&S.lang==='ar');
+   av.style.opacity='.75';av.style.lineHeight='1.7';
+   av.innerHTML='<div style="font-weight:900;font-size:14px;opacity:1">سيد عبده</div>'
+    +'<div lang="en" dir="ltr" style="font-weight:800;letter-spacing:3px;font-size:11px">SAYEDABDOU</div>'
+    +'<div style="margin-top:2px">'+(ar?'الإصدار':'Version')+' <span lang="en" dir="ltr" class="num">1.0</span></div>'
+    +'<div style="margin-top:8px;font-size:11px">'+(ar?'معرّف جهازك':'Your device ID')+'</div>'
+    +'<div id="devIdRow" style="display:flex;gap:6px;align-items:center;justify-content:center;margin-top:3px"><span id="devIdTxt" lang="en" dir="ltr" style="font-family:monospace;font-size:10.5px;word-break:break-all;user-select:all">'+id+'</span>'
+    +'<button type="button" id="devIdCopy" class="pill white" style="padding:3px 10px;font-size:11px;min-height:0">'+(ar?'نسخ':'Copy')+'</button></div>';
+   var b=document.getElementById('devIdCopy');
+   if(b)b.onclick=function(){
+    var done=function(){try{toast(ar?'اتنسخ معرّف الجهاز':'Device ID copied');}catch(e){}};
+    try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(id).then(done,function(){sel();});return;}}catch(e){}
+    sel();function sel(){try{var t=document.getElementById('devIdTxt'),g=window.getSelection(),rg=document.createRange();rg.selectNodeContents(t);g.removeAllRanges();g.addRange(rg);document.execCommand('copy');done();}catch(e){}}
+   };
+  }catch(e){}
+  return r;
+ };
+})();
+
+/* v102: owner replies. Owner sees ratings + replies via the owner cloud sign-in; user sees "owner replies" under the rating dialog. */
+(function(){
+ var QK='say_fb_qids',SK='say_fb_seen';
+ function jget(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+ function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+ function isAr(){return typeof S!=='undefined'&&S.lang==='ar';}
+ function dstr(ms){if(!ms)return '';try{return new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}catch(e){return '';}}
+ /* remember the ids of this device's ratings */
+ var sf=fbSend;
+ fbSend=function(){
+  try{if(!window.__so){var o=fbLoad();if(o&&o.q&&o.q.id){var l=jget(QK)||[];if(l.indexOf(o.q.id)<0){l.push(o.q.id);if(l.length>10)l=l.slice(-10);jset(QK,l);}}}}catch(e){}
+  return sf.apply(this,arguments);
+ };
+ /* user side: fetch replies (single-document reads, silent on any error) */
+ function getReplies(){
+  var ids=jget(QK)||[];if(!ids.length||typeof licFetch!=='function')return Promise.resolve([]);
+  return Promise.all(ids.map(function(id){
+   return licFetch('/replies/'+encodeURIComponent(id)).then(function(x){
+    if(x.status!==200||!x.json||!x.json.fields)return null;
+    var t=fStr(x.json.fields,'text');if(!t)return null;
+    return {id:id,text:t,at:fTs(x.json.fields,'at')};
+   }).catch(function(){return null;});
+  })).then(function(a){return a.filter(Boolean).sort(function(p,q){return q.at-p.at;});});
+ }
+ var orr=openRating;
+ openRating=function(){
+  var r=orr.apply(this,arguments);
+  try{
+   getReplies().then(function(list){
+    if(!list.length)return;
+    var m=document.getElementById('fbMsg');if(!m||document.getElementById('ownRep'))return;
+    var d=document.createElement('div');d.id='ownRep';
+    d.style.cssText='margin-top:10px;border-top:1px solid var(--border,rgba(0,0,0,.12));padding-top:8px';
+    d.innerHTML='<div style="font-weight:800;margin-bottom:6px">'+esc(pL('ردود المالك','Owner replies'))+'</div>'
+     +list.map(function(x){return '<div style="background:rgba(0,0,0,.05);border-radius:10px;padding:8px 10px;line-height:1.6;margin-bottom:6px"><div class="small" style="opacity:.7;margin-bottom:2px">'+esc(pL('رسالة من المالك','Message from the owner'))+(x.at?' · <span lang="en" dir="ltr" class="num">'+esc(dstr(x.at))+'</span>':'')+'</div>'+esc(x.text)+'</div>';}).join('');
+    m.parentNode.appendChild(d);
+    var seen=jget(SK)||{};list.forEach(function(x){seen[x.id]=x.text.length+':'+x.at;});jset(SK,seen);
+   });
+  }catch(e){}
+  return r;
+ };
+ /* a gentle toast when a new reply exists (once per reply) */
+ setTimeout(function(){try{
+  if(window.__so)return;
+  getReplies().then(function(list){var seen=jget(SK)||{},nw=list.filter(function(x){return seen[x.id]!==x.text.length+':'+x.at;});
+   if(nw.length)toast(pL('📩 عندك رد من المالك على تقييمك. افتح ⭐','📩 The owner replied to your rating. Open ⭐'));});
+ }catch(e){}},8000);
+ /* owner side */
+ function openOwnerRatings(){
+  openGen('<div class="pjHead"><h3>⭐ '+esc(pL('تقييمات المستخدمين','User ratings'))+'</h3><button class="x" data-gc>✕</button></div><div id="orSum" class="small" style="margin-bottom:8px">...</div><div id="orList"></div>');
+  wireGenClose();
+  var L=document.getElementById('orList'),SM=document.getElementById('orSum');
+  Promise.all([clApi('GET','/feedback?pageSize=300&orderBy='+encodeURIComponent('createdAt desc')),clApi('GET','/replies?pageSize=300')]).then(function(rs){
+   var a=rs[0],b=rs[1];
+   if(a.status!==200){SM.textContent=(a.status===403)?pL('مفيش صلاحية قراءة التقييمات. لازم قواعد Firebase الجديدة تتنشر.','No permission to read ratings. The new Firebase rules must be published.'):pL('تعذر قراءة التقييمات (','Could not read ratings (')+a.status+')';return;}
+   var docs=a.json.documents||[],rep={};
+   var rdocs=(b.status===200&&b.json.documents)||[];
+   rdocs.forEach(function(d){var id=d.name.split('/').pop();rep[id]={text:fStr(d.fields,'text'),at:fTs(d.fields,'at')};});
+   var sum=0;docs.forEach(function(d){sum+=fNum(d.fields,'rating');});
+   SM.innerHTML=docs.length?(docs.length+pL(' تقييم · المتوسط ',' ratings · average ')+'<span lang="en" dir="ltr" class="num">'+(sum/docs.length).toFixed(1)+'</span>'):pL('مفيش تقييمات لسه','No ratings yet');
+   if(b.status!==200&&docs.length)SM.innerHTML+='<br>'+esc(pL('تنبيه: مش قادر أقرا الردود الحالية (قواعد replies لسه ما اتنشرتش). تقدر تكتب رد بس ممكن يفشل.','Note: cannot read existing replies (replies rules not published yet). Sending may fail.'));
+   L.innerHTML=docs.map(function(d){
+    var id=d.name.split('/').pop(),f=d.fields||{},n=Math.max(0,Math.min(5,fNum(f,'rating')));
+    var st='';for(var i=1;i<=5;i++)st+=i<=n?'★':'☆';
+    var nm=fStr(f,'name')||pL('بدون اسم','No name'),cm=fStr(f,'comment'),ts=fTs(f,'createdAt'),rp=rep[id];
+    return '<div class="orCard" data-id="'+esc(id)+'" style="border:1px solid var(--border,rgba(0,0,0,.12));border-radius:12px;padding:9px 10px;margin-bottom:8px">'
+     +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+esc(nm)+'</b><span style="color:#f5b301;letter-spacing:2px;direction:ltr">'+st+'</span></div>'
+     +(ts?'<div class="small num" lang="en" dir="ltr" style="opacity:.6;text-align:start">'+esc(dstr(ts))+'</div>':'')
+     +(cm?'<div style="margin:4px 0;line-height:1.6;white-space:pre-wrap;word-break:break-word">'+esc(cm)+'</div>':'')
+     +'<div class="orRep">'+(rp&&rp.text?'<div style="background:rgba(0,0,0,.05);border-radius:10px;padding:6px 9px;line-height:1.6"><div class="small" style="opacity:.7">'+esc(pL('ردك','Your reply'))+(rp.at?' · <span lang="en" dir="ltr" class="num">'+esc(dstr(rp.at))+'</span>':'')+'</div>'+esc(rp.text)+'</div>':'')+'</div>'
+     +'<div class="orAct" style="margin-top:6px"><button type="button" class="pill white orBtn" data-t="'+esc(rp&&rp.text||'')+'">'+(rp&&rp.text?'✎ '+esc(pL('تعديل الرد','Edit reply')):'↩ '+esc(pL('رد','Reply')))+'</button></div></div>';
+   }).join('');
+   var bt=L.querySelectorAll('.orBtn');
+   for(var k=0;k<bt.length;k++)(function(btn){btn.onclick=function(){
+    var card=btn.closest('.orCard'),id=card.getAttribute('data-id'),act=card.querySelector('.orAct');
+    act.innerHTML='<textarea class="orTx" rows="2" maxlength="300" placeholder="'+esc(pL('اكتب ردك...','Write your reply...'))+'" style="width:100%;box-sizing:border-box"></textarea>'
+     +'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="pill black orSend" style="flex:1;justify-content:center">'+esc(pL('إرسال الرد','Send reply'))+'</button><button type="button" class="pill white orCancel" style="justify-content:center">'+esc(pL('إلغاء','Cancel'))+'</button></div><div class="small orMsg" style="min-height:16px"></div>';
+    var tx=act.querySelector('.orTx');tx.value=btn.getAttribute('data-t')||'';try{tx.focus();}catch(e){}
+    act.querySelector('.orCancel').onclick=function(){openOwnerRatings();};
+    act.querySelector('.orSend').onclick=function(){
+     var v=(tx.value||'').trim().slice(0,300),mg=act.querySelector('.orMsg');
+     if(!v){mg.textContent=pL('اكتب الرد الأول.','Write the reply first.');return;}
+     mg.textContent='...';var sb=act.querySelector('.orSend');sb.disabled=true;
+     clApi('PATCH','/replies/'+encodeURIComponent(id)+'?updateMask.fieldPaths=text&updateMask.fieldPaths=at',{fields:{text:{stringValue:v},at:{timestampValue:new Date().toISOString()}}}).then(function(x){
+      if(x.status===200){toast(pL('اتبعت الرد ✔','Reply sent ✔'));openOwnerRatings();}
+      else{sb.disabled=false;mg.textContent=(x.status===403)?pL('مرفوض: قواعد replies لسه ما اتنشرتش في Firebase.','Refused: the replies rules are not published in Firebase yet.'):pL('تعذر الإرسال (','Could not send (')+x.status+')';}
+     }).catch(function(e){sb.disabled=false;mg.textContent=(e&&e.message==='NOAUTH')?pL('انتهت الجلسة، سجّل دخول تاني من السحابة','Session expired, sign in again from the cloud'):pL('مفيش اتصال','No connection');});
+    };
+   };})(bt[k]);
+  }).catch(function(e){SM.textContent=(e&&e.message==='NOAUTH')?pL('انتهت الجلسة، سجّل دخول تاني من السحابة','Session expired, sign in again from the cloud'):pL('مفيش اتصال','No connection');});
+ }
+ var oc=openCloud;
+ openCloud=function(){
+  var r=oc.apply(this,arguments);
+  try{
+   if(clS&&clS.refresh){var out=document.getElementById('clOut');
+    if(out&&!document.getElementById('clRates')){
+     var b=document.createElement('button');b.className='pill green';b.id='clRates';b.type='button';b.style.cssText='margin:8px 8px 0 0';
+     b.textContent='⭐ '+pL('تقييمات المستخدمين','User ratings');b.onclick=openOwnerRatings;
+     out.parentNode.insertBefore(b,out);}}
+  }catch(e){}
+  return r;
+ };
+ try{var pc=document.getElementById('pjCloud');if(pc&&pc.onclick===oc)pc.onclick=openCloud;}catch(e){}
 })();
 
 /* ===== v71: back button layers, save indicator, cell draft ===== */
