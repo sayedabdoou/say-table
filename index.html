@@ -17541,7 +17541,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v102';
+var APP_VER='v103';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -19974,12 +19974,6 @@ window.__toast=function(m,k){return toast(m,k);};
   }catch(e){}
   return r;
  };
- /* a gentle toast when a new reply exists (once per reply) */
- setTimeout(function(){try{
-  if(window.__so)return;
-  getReplies().then(function(list){var seen=jget(SK)||{},nw=list.filter(function(x){return seen[x.id]!==x.text.length+':'+x.at;});
-   if(nw.length)toast(pL('📩 عندك رد من المالك على تقييمك. افتح ⭐','📩 The owner replied to your rating. Open ⭐'));});
- }catch(e){}},8000);
  /* owner side */
  function openOwnerRatings(){
   openGen('<div class="pjHead"><h3>⭐ '+esc(pL('تقييمات المستخدمين','User ratings'))+'</h3><button class="x" data-gc>✕</button></div><div id="orSum" class="small" style="margin-bottom:8px">...</div><div id="orList"></div>');
@@ -20036,7 +20030,93 @@ window.__toast=function(m,k){return toast(m,k);};
   }catch(e){}
   return r;
  };
+ window.__v102={getReplies:getReplies,jget:jget,jset:jset,QK:QK,SK:SK};
  try{var pc=document.getElementById('pjCloud');if(pc&&pc.onclick===oc)pc.onclick=openCloud;}catch(e){}
+})();
+
+/* v103: live message alerts (both directions) + dhikr bubble hugs the word */
+(function(){
+ var H=window.__v102;if(!H)return;
+ var UK='say_fb_unread',TK='say_fb_toasted',OK='say_own_seen',OC='say_own_cnt';
+ var lastRun=0,busy=false;
+ function ar(){return typeof S!=='undefined'&&S.lang==='ar';}
+ function bigToast(msg){try{var c=document.getElementById('toast');if(!c)return;var d=document.createElement('div');d.className='toastMsg';d.textContent=msg;c.appendChild(d);setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .3s';setTimeout(function(){d.remove();},350);},6000);}catch(e){}}
+ function badge(host,id,n,small){
+  if(!host)return;var b=document.getElementById(id);
+  if(!n){if(b)b.remove();return;}
+  if(!b){b=document.createElement('span');b.id=id;b.setAttribute('aria-hidden','true');host.appendChild(b);}
+  if(getComputedStyle(host).position==='static')host.style.position='relative';
+  var sz=small?10:16;
+  b.style.cssText='position:absolute;top:'+(small?'-3':'-5')+'px;right:'+(small?'-4':'-5')+'px;min-width:'+sz+'px;height:'+sz+'px;padding:'+(small?'0':'0 4px')+';box-sizing:border-box;border-radius:9px;background:#e53935;color:#fff;font:700 10px/'+sz+'px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;pointer-events:none;z-index:5';
+  b.textContent=small?'':(n>9?'9+':String(n));
+ }
+ function paintUser(){var u=H.jget(UK)||[];badge(document.getElementById('rateStars'),'repDot',u.length,true);}
+ function paintOwner(){
+  var n=parseInt(localStorage.getItem(OC)||'0',10)||0;
+  badge(document.getElementById('settingsBtn'),'ownBadge',n,false);
+  badge(document.getElementById('clRates'),'ownBadge2',n,false);
+ }
+ function userCheck(){
+  var ids=H.jget(H.QK)||[];var seen=H.jget(H.SK)||{},un=H.jget(UK)||[];
+  var pend=ids.filter(function(id){return !seen[id]&&un.indexOf(id)<0;});
+  if(!pend.length)return Promise.resolve();
+  return Promise.all(pend.map(function(id){return licFetch('/replies/'+encodeURIComponent(id)).then(function(x){
+   if(x.status!==200||!x.json||!x.json.fields||!fStr(x.json.fields,'text'))return null;return id;}).catch(function(){return null;});})).then(function(r){
+   r=r.filter(Boolean);if(!r.length)return;
+   var un2=H.jget(UK)||[],tt=H.jget(TK)||{},fire=false;
+   r.forEach(function(id){if(un2.indexOf(id)<0)un2.push(id);if(!tt[id]){tt[id]=1;fire=true;}});
+   H.jset(UK,un2);H.jset(TK,tt);paintUser();
+   if(fire)bigToast('📩 '+(ar()?'رد جديد من المالك':'New reply from the owner'));
+  });
+ }
+ function ownerCheck(){
+  if(typeof clS==='undefined'||!clS.refresh)return Promise.resolve();
+  var last=localStorage.getItem(OK);
+  if(!last){try{localStorage.setItem(OK,new Date(licNow()).toISOString());localStorage.setItem(OC,'0');}catch(e){}return Promise.resolve();}
+  return clApi('POST',':runQuery',{structuredQuery:{from:[{collectionId:'feedback'}],where:{fieldFilter:{field:{fieldPath:'createdAt'},op:'GREATER_THAN',value:{timestampValue:last}}},orderBy:[{field:{fieldPath:'createdAt'},direction:'DESCENDING'}],limit:20,select:{fields:[{fieldPath:'createdAt'}]}}}).then(function(x){
+   if(x.status!==200||!Array.isArray(x.json))return;
+   var n=x.json.filter(function(e){return e&&e.document;}).length;
+   var old=parseInt(localStorage.getItem(OC)||'0',10)||0;
+   try{localStorage.setItem(OC,String(n));}catch(e){}
+   paintOwner();
+   if(n>old)bigToast('⭐ '+(ar()?'تقييم جديد وصلك':'New rating received'));
+  }).catch(function(){});
+ }
+ function tick(force){
+  if(window.__so||document.hidden||busy)return;
+  var now=Date.now();if(!force&&now-lastRun<60000)return;
+  lastRun=now;busy=true;
+  Promise.all([userCheck().catch(function(){}),ownerCheck().catch(function(){})]).then(function(){busy=false;},function(){busy=false;});
+ }
+ /* user opens the rating window: the dot goes away once the replies are shown */
+ var orr=openRating;
+ openRating=function(){
+  var r=orr.apply(this,arguments);
+  try{var n=0,iv=setInterval(function(){n++;if(document.getElementById('ownRep')||n>12){clearInterval(iv);if(document.getElementById('ownRep')){H.jset(UK,[]);paintUser();}}},500);}catch(e){}
+  return r;
+ };
+ /* owner opens the ratings screen: counter resets */
+ var oc=openCloud;
+ openCloud=function(){
+  var r=oc.apply(this,arguments);
+  try{var b=document.getElementById('clRates');
+   if(b&&!b.getAttribute('data-v103')){b.setAttribute('data-v103','1');
+    var prev=b.onclick;
+    b.onclick=function(){try{localStorage.setItem(OK,new Date(licNow()).toISOString());localStorage.setItem(OC,'0');}catch(e){}paintOwner();return prev&&prev.apply(this,arguments);};}
+   paintOwner();}catch(e){}
+  return r;
+ };
+ try{var pc=document.getElementById('pjCloud');if(pc&&pc.onclick===oc.__prev)pc.onclick=openCloud;}catch(e){}
+ try{var pc2=document.getElementById('pjCloud');if(pc2&&typeof pc2.onclick==='function'&&!pc2.__v103){pc2.__v103=1;pc2.onclick=openCloud;}}catch(e){}
+ /* sign-out: forget owner counter */
+ /* schedule */
+ setTimeout(function(){paintUser();paintOwner();tick(true);},6000);
+ setInterval(function(){tick(true);},300000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)tick(false);});
+ /* dhikr bubble: hug the word */
+ var st=document.createElement('style');
+ st.textContent='#dkToast{width:fit-content;min-width:0}#dkToast small:empty{display:none}@media(max-width:640px){#dkToast{left:68px;right:auto;max-width:calc(100vw - 78px)}}';
+ document.head.appendChild(st);
 })();
 
 /* ===== v71: back button layers, save indicator, cell draft ===== */
