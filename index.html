@@ -17541,7 +17541,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v105';
+var APP_VER='v106';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -18302,9 +18302,8 @@ var WORDS=(function(){
     var cl2=document.createElement('div');cl2.className='small';cl2.style.marginTop='8px';cl2.textContent=pL('المدينة (لمواقيت الصلاة)','City (for prayer times)');host.appendChild(cl2);host.appendChild(sel);
     var t=times(city(),nowIn(city()[5]).year,nowIn(city()[5]).month,nowIn(city()[5]).day);
     var tl=document.createElement('div');tl.className='small';tl.style.marginTop='6px';
-    tl.textContent=pL('مواقيت اليوم: ','Today: ')+['fajr','dhuhr','asr','maghrib','isha'].map(function(k){return PN[k][S.lang==='ar'?0:1]+' '+hm(t[k]);}).join(' · ');host.appendChild(tl);
-    var nt=document.createElement('div');nt.className='small';nt.style.marginTop='6px';
-    nt.textContent=pL('طريقة الحساب: '+METHODS[city()[6]].n[0]+'. بتتحسب جوه التطبيق بدون إنترنت، والدقة المتوقعة ±1 إلى 3 دقايق عن التقويم الرسمي. التنبيهات بتشتغل والتطبيق مفتوح بس.','Method: '+METHODS[city()[6]].n[1]+'. Computed offline inside the app; expected accuracy about 1 to 3 minutes vs the official timetable. Notices work only while the app is open.');host.appendChild(nt);
+    tl.textContent=pL('مواقيت اليوم: ','Today: ')+['fajr','dhuhr','asr','maghrib','isha'].map(function(k){return PN[k][S.lang==='ar'?0:1]+' '+hm(t[k]);}).join(' · ')+' · '+pL('طريقة الحساب: ','Method: ')+METHODS[city()[6]].n[S.lang==='ar'?0:1];host.appendChild(tl);
+
    }
    paint();
   }catch(e){}
