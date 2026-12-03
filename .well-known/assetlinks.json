@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.sayedabdoou.twa",
+    "sha256_cert_fingerprints": ["2F:50:A9:F4:5F:5A:8C:10:05:B3:C6:6B:AD:38:D4:FE:D2:9B:D3:18:9F:C3:F4:D7:56:CC:1D:2F:9D:86:EC:88"]
+  }
+}]
