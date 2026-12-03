@@ -17679,15 +17679,29 @@ var APP_VER='v110';
  /* desktop toolbar spread between the license badge and the PRO badge */
  function spread(){
   var tb=document.getElementById('toolbar');if(!tb)return;
+  if(window.__spLock)return;window.__spLock=1;
+  try{
+  var pP=tb.style.paddingLeft,pR=tb.style.paddingRight,pC=tb.classList.contains('spread'),pT=tb.classList.contains('tight');
   var tr=document.getElementById('trialBadge'),pro=document.querySelector('#appHeader .pro')||document.querySelector('.brand .pro');
-  tb.classList.remove("spread","tight");tb.style.paddingLeft='';tb.style.paddingRight='';
-  if(innerWidth<900||!tr||!pro||!tr.offsetWidth)return;
+  function restore(){tb.classList.toggle('spread',pC);tb.classList.toggle('tight',pT);if(tb.style.paddingLeft!==pP)tb.style.paddingLeft=pP;if(tb.style.paddingRight!==pR)tb.style.paddingRight=pR;}
+  function clear(){tb.classList.remove("spread","tight");tb.style.paddingLeft='';tb.style.paddingRight='';}
+  if(innerWidth<900||!tr||!pro||!tr.offsetWidth){clear();return;}
+  /* v111: measure the header in its natural state (without the paddings align() and placeEnv() add from this toolbar), so the result does not depend on its own output */
+  var hd=document.getElementById('appHeader'),br=document.querySelector('.brand');
+  var sL=hd?hd.style.paddingLeft:'',sR=hd?hd.style.paddingRight:'',sB=br?br.style.paddingRight:'';
+  clear();
+  if(hd){hd.style.paddingLeft='';hd.style.paddingRight='';}if(br)br.style.paddingRight='';
   var L=tr.getBoundingClientRect().left,R=pro.getBoundingClientRect().right;
+  if(hd){hd.style.paddingLeft=sL;hd.style.paddingRight=sR;}if(br)br.style.paddingRight=sB;
   if(!(R-L>400))return;
   function meas(){var w=0,n=0;[].forEach.call(tb.children,function(k){if(k.offsetWidth){w+=k.offsetWidth;n++;}});return w+4*(n-1);}
   tb.classList.remove('tight');
   if(meas()>R-L){tb.classList.add('tight');if(meas()>R-L){tb.classList.remove('tight');return;}}
-  tb.style.paddingLeft=L+'px';tb.style.paddingRight=Math.max(0,innerWidth-R)+'px';tb.classList.add('spread');
+  var nl=Math.round(L),nr=Math.round(Math.max(0,innerWidth-R));
+  var cl=parseFloat(pP)||0,cr=parseFloat(pR)||0;
+  if(pC&&Math.abs(nl-cl)<=1&&Math.abs(nr-cr)<=1){restore();return;}
+  tb.style.paddingLeft=nl+'px';tb.style.paddingRight=nr+'px';tb.classList.add('spread');
+  }finally{window.__spLock=0;}
  }
  window.addEventListener('resize',spread);[300,1000,2500].forEach(function(t){setTimeout(spread,t);});
  var hd=document.getElementById('appHeader');if(hd&&window.ResizeObserver)new ResizeObserver(spread).observe(hd);
@@ -19642,7 +19656,7 @@ window.__toast=function(m,k){return toast(m,k);};
    var key=window.innerWidth+'|'+Math.round(tr.width)+'|'+kids.length+'|'+mn+'|'+mx+'|'+document.body.className;
    var hr=hd.getBoundingClientRect(),hl=Math.max(0,mn-Math.round(hr.left)),hrr=Math.max(0,Math.round(hr.right)-mx);
    if(key!==lastKey){lastKey=key;var sl=hd.scrollLeft;hd.style.boxSizing='border-box';hd.style.justifyContent='space-between';hd.style.paddingLeft='';hd.style.paddingRight='';var h0=hd.offsetHeight;hd.style.paddingLeft=hl+'px';hd.style.paddingRight=hrr+'px';hdrOk=!(hd.offsetHeight>h0+4||hd.scrollWidth>hd.clientWidth+1);if(!hdrOk){hd.style.paddingLeft='';hd.style.paddingRight='';}hd.scrollLeft=sl;}
-   else if(hdrOk){setS(hd,'paddingLeft',hl+'px');setS(hd,'paddingRight',hrr+'px');}
+   else if(hdrOk){if(Math.abs(hl-px(hd.style.paddingLeft))>1)setS(hd,'paddingLeft',hl+'px');if(Math.abs(hrr-px(hd.style.paddingRight))>1)setS(hd,'paddingRight',hrr+'px');}
   }
   try{if(window.__hvPos)window.__hvPos();}catch(e){}
  }
