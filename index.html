@@ -16960,6 +16960,14 @@ function licVerifyCode(){
    if(fStr(f,'status')==='active'&&fStr(f,'deviceId')===LIC.dev&&f.activatedAt&&(fNum(f,'days')>0||fTs(f,'expiresAt'))){
     LIC.days=fNum(f,'days');LIC.endAt=fTs(f,'expiresAt');LIC.act=fTs(f,'activatedAt');LIC.lastOk=licNow();licSave();return 'ok';
    }
+   var M2=licMaxDev(f);
+   if(M2>=2&&fStr(f,'status')==='active'&&fStr(f,'deviceId')&&f.activatedAt&&(fNum(f,'days')>0||fTs(f,'expiresAt'))){
+    return licSlotFind(LIC.code,M2).then(function(s){
+     if(s.st==='own'){LIC.days=fNum(f,'days');LIC.endAt=fTs(f,'expiresAt');LIC.act=fTs(f,'activatedAt');LIC.lastOk=licNow();licSave();return 'ok';}
+     if(s.st==='net'||s.st==='denied')return 'net';
+     LIC.code='';LIC.days=0;LIC.endAt=0;LIC.act=0;licSave();return 'bad';
+    });
+   }
    LIC.code='';LIC.days=0;LIC.endAt=0;LIC.act=0;licSave();return 'bad';
   }
   if(r.status===404){LIC.code='';LIC.days=0;LIC.endAt=0;LIC.act=0;licSave();return 'bad';}
@@ -17005,8 +17013,26 @@ function renderTrialBadge(){
  else if(st.s==='trial'){b.className='';b.innerHTML=esc(pL('تجريبي: باقي','Trial:'))+' '+num(licDays(st.left))+' '+esc(pL('يوم','day(s) left'));}
  else{b.className='';b.innerHTML='🔒 '+esc(pL('انتهى','Expired'));}
 }
-function licMsg(code){
- return {bad:pL('كود غير صحيح','Invalid code'),off:pL('الكود غير مفعّل أو موقوف','This code is not active'),used:pL('هذا الكود مستخدم على جهاز آخر. تواصل مع البائع','This code is used on another device. Contact the seller'),denied:pL('تعذر التفعيل، تواصل مع الدعم','Could not activate, contact support'),net:pL('تعذر الاتصال بالإنترنت، جرب مرة أخرى','No internet connection, try again'),early:pL('هذا الكود لم يبدأ بعد','This code is not valid yet'),ended:pL('انتهت صلاحية هذا الكود','This code has expired')}[code]||'';
+function licFullMsg(n){var a=String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});return pL('عدد الأجهزة المسموح بها لهذا الكود خلص ('+a+' من '+a+'). تواصل مع البائع','Device limit reached for this code ('+n+' of '+n+'). Contact the seller');}
+function licMaxDev(f){var m=fNum(f,'maxDevices');return m<1?1:(m>9?9:m);}
+function licSlotFind(code,M){
+ var ks=[];for(var k=2;k<=M;k++)ks.push(k);
+ var own=0,free=0,bad=0;
+ return ks.reduce(function(pr,k){return pr.then(function(){
+  return licFetch('/codes/'+encodeURIComponent(code)+'/devs/'+k).then(function(r){
+   if(r.status===200){if(fStr(r.json.fields||{},'deviceId')===LIC.dev&&!own)own=k;}
+   else if(r.status===404){if(!free)free=k;}
+   else bad=r.status;
+  });
+ });},Promise.resolve()).then(function(){
+  if(own)return {st:'own',slot:own};
+  if(bad)return {st:bad===403?'denied':'net'};
+  if(free)return {st:'free',slot:free};
+  return {st:'full'};
+ });
+}
+function licMsg(code,n){
+ return {bad:pL('كود غير صحيح','Invalid code'),off:pL('الكود غير مفعّل أو موقوف','This code is not active'),used:pL('هذا الكود مستخدم على جهاز آخر. تواصل مع البائع','This code is used on another device. Contact the seller'),denied:pL('تعذر التفعيل، تواصل مع الدعم','Could not activate, contact support'),net:pL('تعذر الاتصال بالإنترنت، جرب مرة أخرى','No internet connection, try again'),early:pL('هذا الكود لم يبدأ بعد','This code is not valid yet'),ended:pL('انتهت صلاحية هذا الكود','This code has expired'),full:licFullMsg(n)}[code]||'';
 }
 function licNormCode(v){return String(v||'').replace(/\s+/g,'');}
 function licCodeOk(c){return c.length>=4&&c.length<=100&&c!=='.'&&c!=='..'&&!/[\/\u0000-\u001f]/.test(c);}
@@ -17030,7 +17056,22 @@ function licActivate(raw){
   if(sa&&licNow()<sa)return {ok:false,msg:'early'};
   if(ea&&licNow()>=ea)return {ok:false,msg:'ended'};
   if(fStr(f,'plan')==='owner')return licFinish(code,days,licNow(),ea);
-  if(dv&&dv!==LIC.dev)return {ok:false,msg:'used'};
+  if(dv&&dv!==LIC.dev){
+   var M=licMaxDev(f);
+   if(M<2||!f.activatedAt)return {ok:false,msg:'used'};
+   return licSlotFind(code,M).then(function(s){
+    if(s.st==='own')return licFinish(code,days,fTs(f,'activatedAt'),ea);
+    if(s.st==='full')return {ok:false,msg:'full',n:M};
+    if(s.st!=='free')return {ok:false,msg:s.st};
+    return licPost({writes:[{update:{name:FB_DOC+'codes/'+code+'/devs/'+s.slot,fields:{deviceId:{stringValue:LIC.dev}}},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]}).then(function(){
+     return licSlotFind(code,M).then(function(s2){
+      if(s2.st==='own')return licFinish(code,days,fTs(f,'activatedAt'),ea);
+      if(s2.st==='net')return {ok:false,msg:'net'};
+      return {ok:false,msg:s2.st==='full'?'full':'denied',n:M};
+     });
+    });
+   });
+  }
   if(dv===LIC.dev&&f.activatedAt)return licFinish(code,days,fTs(f,'activatedAt'),ea);
   return licPost({writes:[{update:{name:FB_DOC+'codes/'+code,fields:{deviceId:{stringValue:LIC.dev}}},updateMask:{fieldPaths:['deviceId']},updateTransforms:[{fieldPath:'activatedAt',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:true}}]}).then(function(c){
    return licFetch('/codes/'+encodeURIComponent(code)).then(function(g){
@@ -17069,7 +17110,7 @@ function licDoActivate(inputId,errId,after){
  var v=$(inputId).value,er=$(errId);er.style.color='var(--muted)';er.textContent=pL('جاري التحقق...','Checking...');
  licActivate(v).then(function(r){
   if(r.ok){er.textContent='';licApply();toast(pL('تم التفعيل ✅','Activated ✅'));if(after)after();}
-  else{er.style.color='var(--danger)';er.textContent=licMsg(r.msg);}
+  else{er.style.color='var(--danger)';er.textContent=licMsg(r.msg,r.n);}
  });
 }
 function openActivation(blocking){
@@ -17541,7 +17582,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v109';
+var APP_VER='v110';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
