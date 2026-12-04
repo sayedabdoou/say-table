@@ -13491,7 +13491,7 @@ rowDel:'حذف الصف',rowInsUp:'إدراج صف فوقه',rowInsDown:'إدر�
 colNamePh:'اسم العمود',
 opContains:'يحتوي',opEq:'يساوي',opNeq:'لا يساوي',opGt:'أكبر من',opLt:'أصغر من',opEmpty:'فارغ',opNotEmpty:'غير فارغ',
 addFilter:'إضافة فلتر',addCond:'إضافة قاعدة',noItems:'لا يوجد عناصر',colL:'العمود',opL:'الشرط',valL:'القيمة',colorL:'اللون',apply:'تطبيق',del:'حذف',
-setTitle:'الإعدادات',pwSec:'قفل كلمة المرور',pwSet:'تعيين كلمة مرور',pwChange:'تغيير كلمة المرور',pwOff:'إلغاء القفل',pwOld:'الحالية',pwNew:'الجديدة',pwOn:'القفل مفعل',pwOff2:'القفل غير مفعل',pwDone:'تم تحديث كلمة المرور',pwCosmetic:'ملاحظة: القفل حماية شكلية داخل المتصفح فقط.',
+setTitle:'الإعدادات',pwSec:'قفل كلمة المرور',pwSet:'تعيين كلمة مرور',pwChange:'تغيير كلمة المرور',pwOff:'إلغاء القفل',pwOld:'الحالية',pwNew:'الجديدة',pwOn:'القفل مفعل',pwOff2:'القفل غير مفعل',pwDone:'تم تحديث كلمة المرور',pwCosmetic:'ملاحظة: القفل حماية بسيطة على شاشة التطبيق في هذا الجهاز فقط، وليست حماية قوية.',
 hiddenCols:'الأعمدة المخفية',showAll:'إظهار الكل',none:'لا يوجد',hdrGrad:'تدرج ألوان الهيدر',hdrColorOff:'افتراضي',
 trialLeft:'تجريبي: باقي',days:'يوم',activated:'مفعل',actTitle:'انتهت الفترة التجريبية',actSub:'اختر خطة وأدخل كود التفعيل للمتابعة',actCode:'كود التفعيل',actBtn:'تفعيل',actBad:'كود غير صالح',actDone:'تم التفعيل، شكرا لك',
 planW:'أسبوعي',planM:'شهري',planY:'سنوي',planL:'مدى الحياة',
@@ -13531,7 +13531,7 @@ rowDel:'Delete row',rowInsUp:'Insert row above',rowInsDown:'Insert row below',
 colNamePh:'Column name',
 opContains:'contains',opEq:'equals',opNeq:'not equal',opGt:'greater than',opLt:'less than',opEmpty:'is empty',opNotEmpty:'not empty',
 addFilter:'Add filter',addCond:'Add rule',noItems:'No items',colL:'Column',opL:'Condition',valL:'Value',colorL:'Color',apply:'Apply',del:'Delete',
-setTitle:'Settings',pwSec:'Password lock',pwSet:'Set password',pwChange:'Change password',pwOff:'Disable lock',pwOld:'Current',pwNew:'New',pwOn:'Lock enabled',pwOff2:'Lock disabled',pwDone:'Password updated',pwCosmetic:'Note: the lock is cosmetic, in-browser only.',
+setTitle:'Settings',pwSec:'Password lock',pwSet:'Set password',pwChange:'Change password',pwOff:'Disable lock',pwOld:'Current',pwNew:'New',pwOn:'Lock enabled',pwOff2:'Lock disabled',pwDone:'Password updated',pwCosmetic:'Note: the lock is a simple screen lock inside the app on this device only, not strong security.',
 hiddenCols:'Hidden columns',showAll:'Show all',none:'None',hdrGrad:'Header gradient colors',hdrColorOff:'Default',
 trialLeft:'Trial:',days:'day(s) left',activated:'Activated',actTitle:'Trial expired',actSub:'Pick a plan and enter your activation code',actCode:'Activation code',actBtn:'Activate',actBad:'Invalid code',actDone:'Activated, thank you',
 planW:'Weekly',planM:'Monthly',planY:'Yearly',planL:'Lifetime',
@@ -13775,14 +13775,14 @@ function selOptionColor(c,label){
 }
 /* ============ filtering ============ */
 function passFilter(cellVal,op,val){
- var v=String(cellVal===undefined||cellVal===null?'':cellVal).toLowerCase();
- var q=String(val||'').toLowerCase();
+ var v=enDigits(String(cellVal===undefined||cellVal===null?'':cellVal)).toLowerCase();
+ var q=enDigits(String(val===undefined||val===null?'':val)).toLowerCase();
  if(op==='empty')return v==='';
  if(op==='notempty')return v!=='';
- if(op==='eq')return v===q;
- if(op==='neq')return v!==q;
- if(op==='gt'){var a=parseFloat(v),b=parseFloat(q);return !isNaN(a)&&!isNaN(b)&&a>b;}
- if(op==='lt'){var a2=parseFloat(v),b2=parseFloat(q);return !isNaN(a2)&&!isNaN(b2)&&a2<b2;}
+ if(op==='eq'){if(v===q)return true;var e1=numVal(v),e2=numVal(q);return !isNaN(e1)&&!isNaN(e2)&&e1===e2;}
+ if(op==='neq'){if(v===q)return false;var n1=numVal(v),n2=numVal(q);if(!isNaN(n1)&&!isNaN(n2))return n1!==n2;return true;}
+ if(op==='gt'){var a=numVal(v),b=numVal(q);return !isNaN(a)&&!isNaN(b)&&a>b;}
+ if(op==='lt'){var a2=numVal(v),b2=numVal(q);return !isNaN(a2)&&!isNaN(b2)&&a2<b2;}
  return v.indexOf(q)>-1;
 }
 function rowVisible(r){
@@ -13859,6 +13859,11 @@ function cellHTML(cell,r,c){
  }
 }
 function enDigits(x){return typeof x==='string'?x.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x660);}).replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x6F0);}):x;}
+function numVal(x){
+ var s=enDigits(String(x===undefined||x===null?'':x)).replace(/\u066B/g,'.').replace(/[\u066C,]/g,'').replace(/[^0-9.\-+eE]/g,'');
+ if(!/\d/.test(s))return NaN;
+ return parseFloat(s);
+}
 /* ===== custom date picker (always Latin digits) ===== */
 (function(){
 var pop=null,cur=null,vy=0,vm=0;
@@ -16366,7 +16371,7 @@ function openFiltersModal(preCol){
  wireGenClose();
  $('fAdd').onclick=function(){
   pushHist();
-  S.filters.push({col:parseInt($('fCol').value,10),op:$('fOp').value,value:$('fVal').value});
+  S.filters.push({col:parseInt($('fCol').value,10),op:$('fOp').value,value:enDigits($('fVal').value)});
   renderAll();openFiltersModal();
  };
  var ds=document.querySelectorAll('[data-delf]');
@@ -16403,7 +16408,7 @@ function openCondModal(preCol){
  wireGenClose();
  $('cAdd').onclick=function(){
   pushHist();
-  S.condFmt.push({col:parseInt($('cCol').value,10),op:$('cOp').value,value:$('cVal').value,bg:$('cBg').value,color:$('cColor').value});
+  S.condFmt.push({col:parseInt($('cCol').value,10),op:$('cOp').value,value:enDigits($('cVal').value),bg:$('cBg').value,color:$('cColor').value});
   renderAll();openCondModal();
  };
  var ds=document.querySelectorAll('[data-delc]');
@@ -17607,7 +17612,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v115';
+var APP_VER='v116';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
