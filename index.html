@@ -758,7 +758,22 @@ label.scBtn{user-select:none}
 @media(max-width:640px){.cmThumb{width:96px;height:112px}}
 
 
-/* ==== v118: liquid glass theme (glass4) - Sayed-approved mockups 11:34 ==== */
+[data-theme="glass4"] /* v119: theme dots show their own colors (Sayed 8:04 PM bug) */
+[data-theme="glass4"] .themeDots button[data-th="light"]{ background: #1ca64c !important; }
+/* v120: empty-state hint bar when filters hide every row */
+#filterEmptyBar{background:#fff8e1;color:#7a5b00;font-weight:700;text-align:center;padding:10px 12px;border:1px dashed #d4b106;border-radius:10px;margin:6px 4px;line-height:1.6}
+
+[data-theme="glass4"] .themeDots button[data-th="dark"]{ background: #222222 !important; }
+[data-theme="glass4"] .themeDots button[data-th="ocean"]{ background: #0284c7 !important; }
+[data-theme="glass4"] .themeDots button[data-th="sunset"]{ background: #ea580c !important; }
+[data-theme="glass4"] .themeDots button[data-th="rose"]{ background: #e11d48 !important; }
+[data-theme="glass4"] .themeDots button[data-th="violet"]{ background: #7c3aed !important; }
+[data-theme="glass4"] .themeDots button[data-th="glass1"]{ background: linear-gradient(135deg,#0a2a20,#2ec56a) !important; }
+[data-theme="glass4"] .themeDots button[data-th="glass2"]{ background: linear-gradient(135deg,#ffffff,#bfe6d4) !important; }
+[data-theme="glass4"] .themeDots button[data-th="glass3"]{ background: linear-gradient(135deg,#04120b,#34d977) !important; }
+[data-theme="glass4"] .themeDots button[data-th="glass4"]{ background: linear-gradient(135deg,#ffffff,#cfe8dc) !important; }
+
+/* ==== v119: liquid glass theme (glass4) - Sayed-approved mockups 11:34 ==== */
 [data-theme="glass4"] /* ==== LIQUID GLASS PREVIEW ONLY (not shipped) ==== */
 /* --- panels: thick rim,[data-theme="glass4"] inner highlights,[data-theme="glass4"] soft shadow,[data-theme="glass4"] blurred frost --- */
 .modalCard,[data-theme="glass4"] #popMenu,[data-theme="glass4"] .tmBox,[data-theme="glass4"] #cfPickBar,[data-theme="glass4"] .kbBar{
@@ -865,13 +880,17 @@ label.scBtn{user-select:none}
   color: #123324 !important;
   border-top: 1.5px solid rgba(255,255,255,.95) !important;
 }
-[data-theme="glass4"] /* header strips frost; cells stay white */
-#mainTable th,[data-theme="glass4"] #mainTable .corner{
-  background: linear-gradient(180deg, rgba(255,255,255,.68), rgba(255,255,255,.42)) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.4) !important;
-  backdrop-filter: blur(12px) saturate(1.4) !important;
-  border: 1px solid rgba(255,255,255,.95) !important;
-  box-shadow: inset 0 1.5px 1px rgba(255,255,255,.95) !important;
+[data-theme="glass4"] /* v119: headers = dark-green crystal glass (Sayed 8:03/8:05 PM): same clarity as the metallic ones, glass language like the app's glass pills. background-color NOT !important so inline header-color picks still win; specular sheen overlays them like the default metal sheen does. */
+#mainTable thead th,[data-theme="glass4"] #mainTable th.rowh,[data-theme="glass4"] #mainTable .corner,[data-theme="glass4"] #mainTable th.addCol,[data-theme="glass4"] #mainTable th.colTotHead{
+  background-color: rgba(23,61,45,.88);
+  background-image: linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.14) 22%, rgba(255,255,255,0) 45%, rgba(0,20,10,.18) 100%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.5) !important;
+  backdrop-filter: blur(10px) saturate(1.5) !important;
+  color: #f2fbf7;
+  font-weight: 800;
+  border: 1.5px solid rgba(255,255,255,.55) !important;
+  box-shadow: 0 3px 9px rgba(8,30,20,.35), inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,25,15,.30) !important;
+  text-shadow: 0 1px 2px rgba(0,20,10,.5);
 }
 [data-theme="glass4"] /* cell-type buttons: round liquid-glass discs,[data-theme="glass4"] dark glyph,[data-theme="glass4"] label below */
 #cellModal .typeGrid{ grid-template-columns: repeat(8, 1fr) !important; gap: 4px !important; }
@@ -14239,6 +14258,13 @@ function renderTable(){
    tr.appendChild(tdb);}
   tb.appendChild(tr);
  }
+ /* v120: empty-state hint bar when active filters hide every row */
+ var _anyVis=true;
+ if(S.filters.length){_anyVis=false;for(var _vr=0;_vr<S.rows;_vr++){if(rowVisible(_vr)){_anyVis=true;break;}}}
+ var _feb=document.getElementById('filterEmptyBar');
+ if(!_feb){_feb=document.createElement('div');_feb.id='filterEmptyBar';tbl.parentNode.insertBefore(_feb,tbl);}
+ if(S.filters.length&&!_anyVis){_feb.style.display='';_feb.textContent=pL('\u26A0 كل الصفوف مخفية بسبب الفلاتر النشطة - احذف الفلاتر من زر "فلاتر" لعرضها','\u26A0 All rows are hidden by active filters - remove them from the "Filters" button to show them');}
+ else{_feb.style.display='none';}
  /* add-row strip */
  var tra=document.createElement('tr');
  var tha=document.createElement('th');tha.className='rowh';if(S.hdrRowColor){tha.style.background=hdrBase(S.hdrRowColor);tha.style.color='#fff';}tra.appendChild(tha);
@@ -17910,7 +17936,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v118';
+var APP_VER='v120';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
