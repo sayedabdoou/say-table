@@ -14283,7 +14283,7 @@ function renderTable(){
   }
   if(S.totalsColOn){
    var tdc=document.createElement('td');tdc.className='colTot'+(S.totColHide?' totHid':'');
-   var _tcC=S.hdrRowColor||((S.theme==='glass4')?S.hdrColColor:null);if(_tcC){var shc2=hdrShade(_tcC,r,S.rows);tdc.style.background=shc2.bg;tdc.style.color=shc2.fg;}
+   var _tcC=S.hdrRowColor||((S.theme==='glass4')?S.hdrColColor:null);if(_tcC){var shc2=hdrShade(_tcC,r,S.rows);tdc.style.background=shc2.bg;tdc.style.color=shc2.fg;}else if(S.theme==='glass2'){tdc.style.setProperty('background-color','rgba(255,255,255,.55)');tdc.style.setProperty('color','#123528');}
    var rvals=[];for(var rc=0;rc<S.cols;rc++){if(!colShown(rc))continue;var rnv=numericValue(S.data[r][rc],r,rc);if(rnv!==null)rvals.push(rnv);}
    if(rvals.length&&!S.totColHide){var rsum=rvals.reduce(function(a,b){return a+b;},0);totFill(tdc,'sum',rsum,-1,'dg','ug',1);}
    tr.appendChild(tdc);
@@ -17978,7 +17978,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v121';
+var APP_VER='v122';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
