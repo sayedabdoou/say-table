@@ -880,17 +880,40 @@ label.scBtn{user-select:none}
   color: #123324 !important;
   border-top: 1.5px solid rgba(255,255,255,.95) !important;
 }
-[data-theme="glass4"] /* v119: headers = dark-green crystal glass (Sayed 8:03/8:05 PM): same clarity as the metallic ones, glass language like the app's glass pills. background-color NOT !important so inline header-color picks still win; specular sheen overlays them like the default metal sheen does. */
-#mainTable thead th,[data-theme="glass4"] #mainTable th.rowh,[data-theme="glass4"] #mainTable .corner,[data-theme="glass4"] #mainTable th.addCol,[data-theme="glass4"] #mainTable th.colTotHead{
-  background-color: rgba(23,61,45,.88);
-  background-image: linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.14) 22%, rgba(255,255,255,0) 45%, rgba(0,20,10,.18) 100%) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(1.5) !important;
-  backdrop-filter: blur(10px) saturate(1.5) !important;
-  color: #f2fbf7;
-  font-weight: 800;
-  border: 1.5px solid rgba(255,255,255,.55) !important;
-  box-shadow: 0 3px 9px rgba(8,30,20,.35), inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -2px 4px rgba(0,25,15,.30) !important;
-  text-shadow: 0 1px 2px rgba(0,20,10,.5);
+[data-theme="glass4"] /* v121: headers & totals = light glass buttons (Sayed 10:12-10:14 PM notes): same shape/curves as normal headers, translucent glass + sheen + bevel like the theme buttons, theme-dark text. background-color NOT !important so header-color picks still win; sheen overlays them like the metal sheen does. */
+#mainTable thead th,[data-theme="glass4"] #mainTable th.rowh,[data-theme="glass4"] #mainTable .corner,[data-theme="glass4"] #mainTable th.addCol,[data-theme="glass4"] #mainTable th.colTotHead,[data-theme="glass4"] #mainTable td.colTot,[data-theme="glass4"] #mainTable td.addRow{
+  background-color: rgba(255,255,255,.42);
+  background-image: linear-gradient(180deg, rgba(255,255,255,.65) 0%, rgba(255,255,255,.18) 45%, rgba(255,255,255,.34) 100%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.6) brightness(1.06) !important;
+  backdrop-filter: blur(10px) saturate(1.6) brightness(1.06) !important;
+  box-shadow: 0 4px 14px rgba(10,40,25,.16), inset 0 1.5px 2px rgba(255,255,255,.95), inset 0 -2px 4px rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.55) !important;
+}
+[data-theme="glass4"] /* v121: compare-pick bar + default toast = transparent glass too (Sayed 10:23 PM: every popup/bar in glass theme must be glass, not dark green) */
+#cpBar{
+  background-color: rgba(255,255,255,.5) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.16) 45%, rgba(255,255,255,.32) 100%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.6) brightness(1.05) !important;
+  backdrop-filter: blur(14px) saturate(1.6) brightness(1.05) !important;
+  color: #123324 !important;
+  border: 1px solid rgba(255,255,255,.7) !important;
+  box-shadow: 0 10px 28px rgba(10,40,25,.22), inset 0 1.5px 2px rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.45) !important;
+}
+[data-theme="glass4"] #cpBar .cpMsg,[data-theme="glass4"] #cpBar .cpN{ color:#123324 !important; }
+[data-theme="glass4"] .toastMsg:not(.warn):not(.err){
+  background-color: rgba(255,255,255,.55) !important;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,.2) 100%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.5) !important;
+  backdrop-filter: blur(12px) saturate(1.5) !important;
+  color: #123324 !important;
+  border: 1px solid rgba(255,255,255,.7) !important;
+}
+[data-theme="glass4"] /* v121: bottom totals row recedes - lighter frost, no heavy rim (Sayed 10:14 PM) */
+#mainTable tr.totalRow td{
+  background-color: rgba(255,255,255,.24);
+  background-image: linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,.10) 100%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(1.4) !important;
+  backdrop-filter: blur(8px) saturate(1.4) !important;
+  box-shadow: inset 0 1px 1.5px rgba(255,255,255,.75) !important;
 }
 [data-theme="glass4"] /* cell-type buttons: round liquid-glass discs,[data-theme="glass4"] dark glyph,[data-theme="glass4"] label below */
 #cellModal .typeGrid{ grid-template-columns: repeat(8, 1fr) !important; gap: 4px !important; }
@@ -13957,9 +13980,22 @@ function passFilter(cellVal,op,val){
 function rowVisible(r){
  for(var i=0;i<S.filters.length;i++){
   var f=S.filters[i];
+  if(f.dir==='col')continue;
   if(f.col<0||f.col>=S.cols)continue;
   var cell=S.data[r][f.col];
   if(!passFilter(displayValue(cell,r,f.col),f.op,f.value))return false;
+ }
+ return true;
+}
+/* v121: column visibility = not user-hidden AND passes every row-side (dir:'col') filter (Sayed 10:25 PM) */
+function colShown(c){
+ if(S.colMeta[c]&&S.colMeta[c].hidden)return false;
+ for(var i=0;i<S.filters.length;i++){
+  var f=S.filters[i];
+  if(f.dir!=='col')continue;
+  if(f.row<0||f.row>=S.rows)continue;
+  var cell=(S.data[f.row]||[])[c];
+  if(!passFilter(displayValue(cell,f.row,c),f.op,f.value))return false;
  }
  return true;
 }
@@ -14191,9 +14227,9 @@ function renderTable(){
  var thead=document.createElement('thead');
  var tr=document.createElement('tr');
  var th0=document.createElement('th');th0.className='corner'+(selAll()?' allSel':'');th0.title=LL('تحديد الكل','Select all');var fb=document.createElement('button');fb.id='fsBtn';fb.type='button';fb.className='fsCorner';fb.innerHTML=fsIs()?FS_OUT:FS_IN;fb.title=fsIs()?pL('خروج من ملء الشاشة','Exit fullscreen'):pL('ملء الشاشة','Fullscreen');fb.onclick=function(e){e.stopPropagation();e.preventDefault();openCornerMenu(fb);};fb.onmousedown=fb.ontouchstart=function(e){e.stopPropagation();};th0.appendChild(fb);var hs=document.createElement('div');hs.textContent='#';th0.appendChild(hs);tr.appendChild(th0);fsUpd();
- var visCols=0;for(var vc=0;vc<S.cols;vc++)if(!S.colMeta[vc].hidden)visCols++;var vi=0;
+ var visCols=0;for(var vc=0;vc<S.cols;vc++)if(colShown(vc))visCols++;var vi=0;
  for(var c=0;c<S.cols;c++){
-  if(S.colMeta[c].hidden)continue;
+  if(!colShown(c))continue;
   var th=document.createElement('th');
   if(S.hdrColColor){var shc=hdrShade(S.hdrColColor,vi,visCols);th.style.background=shc.bg;th.style.color=shc.fg;}
   vi++;
@@ -14222,7 +14258,7 @@ function renderTable(){
   if(S.hdrRowColor){var shr=hdrShade(S.hdrRowColor,r,S.rows);rh.style.background=shr.bg;rh.style.color=shr.fg;}
   tr.appendChild(rh);
   for(var cc=0;cc<S.cols;cc++){
-   if(S.colMeta[cc].hidden)continue;
+   if(!colShown(cc))continue;
    var td=document.createElement('td');
    td.setAttribute('data-r',r);td.setAttribute('data-c',cc);td.draggable=true;
    var cell=S.data[r][cc];
@@ -14247,8 +14283,8 @@ function renderTable(){
   }
   if(S.totalsColOn){
    var tdc=document.createElement('td');tdc.className='colTot'+(S.totColHide?' totHid':'');
-   if(S.hdrRowColor){var shc2=hdrShade(S.hdrRowColor,r,S.rows);tdc.style.background=shc2.bg;tdc.style.color=shc2.fg;}
-   var rvals=[];for(var rc=0;rc<S.cols;rc++){if(S.colMeta[rc].hidden)continue;var rnv=numericValue(S.data[r][rc],r,rc);if(rnv!==null)rvals.push(rnv);}
+   var _tcC=S.hdrRowColor||((S.theme==='glass4')?S.hdrColColor:null);if(_tcC){var shc2=hdrShade(_tcC,r,S.rows);tdc.style.background=shc2.bg;tdc.style.color=shc2.fg;}
+   var rvals=[];for(var rc=0;rc<S.cols;rc++){if(!colShown(rc))continue;var rnv=numericValue(S.data[r][rc],r,rc);if(rnv!==null)rvals.push(rnv);}
    if(rvals.length&&!S.totColHide){var rsum=rvals.reduce(function(a,b){return a+b;},0);totFill(tdc,'sum',rsum,-1,'dg','ug',1);}
    tr.appendChild(tdc);
   }
@@ -14284,10 +14320,10 @@ function renderTable(){
  }
  if(S.totalsOn){
   var trt=document.createElement('tr');trt.className='totalRow'+(S.totRowHide?' totRowHid':'');
-  var totVis=0,totVi=0;for(var tv=0;tv<S.cols;tv++)if(!S.colMeta[tv].hidden)totVis++;
+  var totVis=0,totVi=0;for(var tv=0;tv<S.cols;tv++)if(colShown(tv))totVis++;
   var tht=document.createElement('th');tht.className='rowh';tht.textContent=S.totRowHide?'▾':'Σ ▴';tht.title=pL(S.totRowHide?'إظهار الإجمالي':'إخفاء الإجمالي',S.totRowHide?'Show totals':'Hide totals');if(S.hdrRowColor){tht.style.background=hdrBase(S.hdrRowColor);tht.style.color='#fff';}trt.appendChild(tht);
   for(var c3=0;c3<S.cols;c3++){
-   if(S.colMeta[c3].hidden)continue;
+   if(!colShown(c3))continue;
    var tdt=document.createElement('td');tdt.setAttribute('data-total',c3);
    if(S.hdrColColor){var shc3=hdrShade(S.hdrColColor,totVi,totVis);tdt.style.background=shc3.bg;tdt.style.color=shc3.fg;}totVi++;
    var agg=S.totalsAgg[c3]||'sum';
@@ -14309,7 +14345,7 @@ function renderTable(){
   if(S.totalsColOn){
    var tdg=document.createElement('td');tdg.className='colTot'+(S.totColHide?' totHid':'');
    if(S.hdrColColor){var shg=hdrShade(S.hdrColColor,Math.max(0,totVis-1),totVis);tdg.style.background=shg.bg;tdg.style.color=shg.fg;}
-   var gvals=[];for(var gr=0;gr<S.rows;gr++){if(!rowVisible(gr))continue;for(var gc2=0;gc2<S.cols;gc2++){if(S.colMeta[gc2].hidden)continue;var gnv=numericValue(S.data[gr][gc2],gr,gc2);if(gnv!==null)gvals.push(gnv);}}
+   var gvals=[];for(var gr=0;gr<S.rows;gr++){if(!rowVisible(gr))continue;for(var gc2=0;gc2<S.cols;gc2++){if(!colShown(gc2))continue;var gnv=numericValue(S.data[gr][gc2],gr,gc2);if(gnv!==null)gvals.push(gnv);}}
    tdg.setAttribute('data-totalg','1');if(gvals.length&&!S.totColHide&&!S.totRowHide){var gsum=window.__grand(gvals);totFill(tdg,(S.totalsAgg.gf||'sum'),gsum,-1,'dg','ug',true);}
    trt.appendChild(tdg);
   }
@@ -16573,24 +16609,38 @@ function colSelectHTML(idSel,withAll){
  for(var c=0;c<S.cols;c++)h+='<option value="'+c+'">'+esc(colLabel(c))+'</option>';
  return h+'</select>';
 }
+/* v121: row picker listing EVERY existing row (Sayed 10:28 PM) */
+function rowSelectHTML(idSel){
+ var h='<select id="'+idSel+'">';
+ for(var r=0;r<S.rows;r++)h+='<option value="'+r+'">'+(r+1)+'</option>';
+ return h+'</select>';
+}
 /* ============ filters modal ============ */
+var FMODE='row'; /* v121: 'row' = pick a column (A B C) to filter rows; 'col' = pick a row (1 2 3) to filter columns (Sayed 10:25 PM) */
 function openFiltersModal(preCol){
  var list='';
  for(var i=0;i<S.filters.length;i++){(function(f,ix){
-  list+='<div class="optRow" style="align-items:center"><span class="chip">'+esc(colLabel(f.col))+' · '+esc(t(opKey(f.op)))+(f.value?' · '+esc(f.value):'')+'</span><button class="btn danger" data-delf="'+ix+'">✕</button></div>';
+  var _fl=(f.dir==='col')?esc(pL('صف ','Row ')+(f.row+1)+' → '+pL('أعمدة','Columns')):esc(colLabel(f.col));
+  list+='<div class="optRow" style="align-items:center"><span class="chip">'+_fl+' · '+esc(t(opKey(f.op)))+(f.value?' · '+esc(f.value):'')+'</span><button class="btn danger" data-delf="'+ix+'">✕</button></div>';
  })(S.filters[i],i);}
  if(!S.filters.length)list='<div class="small">'+t('noItems')+'</div>';
  openGen('<h3>🔽 '+t('filters')+'<button class="x" data-gc>✕</button></h3>'
   +list
-  +'<div class="row2"><div><label>'+t('colL')+'</label>'+colSelectHTML('fCol',false)+'</div>'
+  +'<div class="cfScopeRow" style="margin-bottom:6px"><button class="btn'+(FMODE==='row'?' on':'')+'" id="fModeC">A B C</button><button class="btn'+(FMODE==='col'?' on':'')+'" id="fModeR">1 2 3</button></div>'
+  +'<div class="row2"><div><label>'+(FMODE==='row'?t('colL'):pL('الصف','Row'))+'</label>'+(FMODE==='row'?colSelectHTML('fCol',false):rowSelectHTML('fRow'))+'</div>'
   +'<div><label>'+t('opL')+'</label>'+opsSelectHTML('fOp')+'</div></div>'
   +'<label>'+t('valL')+'</label><input type="text" id="fVal">'
   +'<div class="btnsRow"><button class="btn primary" id="fAdd">'+t('addFilter')+'</button><button class="btn" data-gc>'+t('cancel')+'</button></div>');
- if(preCol!==undefined)$('fCol').value=preCol;
+ if(preCol!==undefined&&$('fCol'))$('fCol').value=preCol;
  wireGenClose();
+ $('fModeC').onclick=function(){FMODE='row';openFiltersModal();};
+ $('fModeR').onclick=function(){FMODE='col';openFiltersModal();};
  $('fAdd').onclick=function(){
+  var _op=$('fOp').value,_val=enDigits($('fVal').value);
+  if(!_val&&_op!=='empty'&&_op!=='notempty'){toast(pL('اكتب قيمة الفلتر الأول','Enter a filter value first'),'err');return;}
   pushHist();
-  S.filters.push({col:parseInt($('fCol').value,10),op:$('fOp').value,value:enDigits($('fVal').value)});
+  if(FMODE==='col')S.filters.push({dir:'col',row:parseInt($('fRow').value,10),op:_op,value:_val});
+  else S.filters.push({dir:'row',col:parseInt($('fCol').value,10),op:_op,value:_val});
   renderAll();openFiltersModal();
  };
  var ds=document.querySelectorAll('[data-delf]');
@@ -16599,7 +16649,7 @@ function openFiltersModal(preCol){
 function opKey(op){return {contains:'opContains',eq:'opEq',neq:'opNeq',gt:'opGt',lt:'opLt',empty:'opEmpty',notempty:'opNotEmpty'}[op]||'opContains';}
 function renderFilterChips(){
  var w=$('filterChips');var h='';
- for(var i=0;i<S.filters.length;i++)h+='<span class="chip">🔽 '+esc(colLabel(S.filters[i].col))+'<button data-chipf="'+i+'">✕</button></span>';
+ for(var i=0;i<S.filters.length;i++){var _cf=S.filters[i];h+='<span class="chip">🔽 '+((_cf.dir==='col')?esc(pL('صف ','Row ')+(_cf.row+1)+' → '+pL('أعمدة','Columns')):esc(colLabel(_cf.col)))+'<button data-chipf="'+i+'">✕</button></span>';}
  var hid=0;for(var c=0;c<S.cols;c++)if(S.colMeta[c].hidden)hid++;
  $('hiddenInfo').innerHTML=hid?'<span class="chip">🙈 '+hid+' '+pL('أعمدة مخفية','hidden')+' <button id="unhideAll" style="width:auto;padding:2px 10px;border-radius:99px;font-size:12px">'+pL('إظهار الكل','Show all')+'</button></span>':'';
  w.innerHTML=h;
@@ -16619,21 +16669,12 @@ function cfScopeText(f){
  return f.cols.map(function(c){return colLabel(c);}).join(sep)+' × '+LL('صفوف ','rows ')+f.rows.map(function(r){return r+1;}).join(sep);
 }
 function cfDataCols(){
- var a=[];
- for(var c=0;c<S.cols;c++){
-  if(S.colMeta[c]&&S.colMeta[c].hidden)continue;
-  for(var r=0;r<S.rows;r++){var cell=(S.data[r]||[])[c];if(cell&&cell.v!==undefined&&cell.v!==null&&String(cell.v)!==''){a.push(c);break;}}
- }
- return a;
+ /* v121: list EVERY existing column, empty or not (Sayed 10:28 PM) */
+ var a=[];for(var c=0;c<S.cols;c++)a.push(c);return a;
 }
 function cfDataRows(){
- var a=[];
- for(var r=0;r<S.rows;r++){
-  if(window.__rowHid&&window.__rowHid(r))continue;
-  var row=S.data[r]||[];
-  for(var c=0;c<S.cols;c++){var cell=row[c];if(cell&&cell.v!==undefined&&cell.v!==null&&String(cell.v)!==''){a.push(r);break;}}
- }
- return a;
+ /* v121: list EVERY existing row, empty or not */
+ var a=[];for(var r=0;r<S.rows;r++)a.push(r);return a;
 }
 function cfSelScope(){return (CFP.cols.length&&CFP.rows.length)?'both':(CFP.cols.length?'cols':(CFP.rows.length?'rows':'all'));}
 function openCondModal(preCol){
@@ -16645,6 +16686,7 @@ function openCondModal(preCol){
  })(S.condFmt[i],i);}
  if(!S.condFmt.length)list='<div class="small">'+t('noItems')+'</div>';
  var sc=cfSelScope();
+ if(!CFP.cols.length&&!CFP.rows.length&&CFP.open)sc=CFP.mode; /* v121: scope highlight follows the open picker when nothing is selected yet (Sayed 10:33 PM) */
  var scopeRow='<div class="cfScopeRow">'
   +'<button class="btn'+(sc==='cols'||sc==='both'?' on':'')+'" id="cfScCols">'+t('cfCols')+'</button>'
   +'<button class="btn'+(sc==='rows'||sc==='both'?' on':'')+'" id="cfScRows">'+t('cfRows')+'</button>'
@@ -17936,7 +17978,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v120';
+var APP_VER='v121';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -18944,7 +18986,7 @@ var WORDS=(function(){
    var vals=[];for(var c2=0;c2<S.cols;c2++){if(S.colMeta[c2].hidden)continue;var n=numericValue(S.data[r][c2],r,c2);if(n!==null)vals.push(n);}
    td.setAttribute('data-totalr',String(r));
    td.textContent='';
-   if(!vals.length){var sy0=document.createElement('span');sy0.className='fsym';sy0.textContent=SY[rf];td.appendChild(sy0);var ar0=document.createElement('span');ar0.className='fmenu';ar0.textContent='\u25BE';td.appendChild(ar0);continue;}
+   if(!vals.length){lbl(td,rf);var sy0=document.createElement('span'); /* v121: label empty row-totals too (Sayed 10:30 PM) */sy0.className='fsym';sy0.textContent=SY[rf];td.appendChild(sy0);var ar0=document.createElement('span');ar0.className='fmenu';ar0.textContent='\u25BE';td.appendChild(ar0);continue;}
    var out;
    if(rf==='sum')out=vals.reduce(function(a,b){return a+b;},0);
    else if(rf==='avg')out=vals.reduce(function(a,b){return a+b;},0)/vals.length;
