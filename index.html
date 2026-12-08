@@ -245,6 +245,14 @@ html.kbOn .overlay .modalCard,html.kbOn #cellModal .modalCard{max-height:calc(va
 .optRow input[type=text]{flex:1}
 .optRow input[type=color]{width:42px;height:42px;border:1.5px solid var(--border);border-radius:12px;background:none;padding:2px;cursor:pointer}
 .selOpts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.selCur{display:flex;align-items:center;gap:8px;width:100%;border:1.5px solid var(--border,#d5d5d5);border-radius:12px;padding:8px 10px;cursor:pointer;background:var(--card,#fff);min-height:42px}
+.selCur .arr{margin-inline-start:auto;opacity:.65;font-size:12px}
+.selDrop{width:100%;max-height:220px;overflow-y:auto;border:1.5px solid var(--border,#d5d5d5);border-radius:12px;background:var(--card,#fff)}
+.selDrop .opt{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;border-bottom:1px solid var(--border,#eee)}
+.selDrop .opt:last-child{border-bottom:0}
+.selDrop .opt:active{opacity:.7}
+.selDrop .dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto}
+.selDrop .opt .arr{margin-inline-start:auto;color:var(--ok,#1ca64c)}
 .selOpts .pillTag{cursor:pointer;font-size:13px;padding:6px 16px}
 .selOpts .pillTag.on{outline:3px solid var(--ink)}
 audio{width:100%;margin-top:10px}
@@ -13672,7 +13680,7 @@ boolT:'صحيح',boolF:'خطأ',
 scanBtn:'مسح',cmpBtn:'مقارنة',calcPh:'مثال: 10+5*2',calcRes:'الناتج',formulaPh:'=A1+B1',linkPh:'https://example.com',qrPh:'نص أو رابط لتوليد QR',
 openCam:'فتح الكاميرا',capture:'التقاط',editImg:'تحرير الصورة',uploadImg:'رفع صورة',uploadFile:'رفع ملف',uploadVideo:'رفع فيديو',videoUrl:'أو رابط فيديو مباشر',
 recStart:'بدء التسجيل',recStop:'إيقاف وحفظ',recDel:'حذف التسجيل',recording:'جارٍ التسجيل...',noRec:'لا يوجد تسجيل',
-selManage:'إدارة الخيارات',selAdd:'أضف خيارا واضغط Enter',selEmpty:'لا توجد خيارات بعد، أضفها من إدارة الخيارات',
+selManage:'إدارة الخيارات',selAdd:'أضف خيارا جديدا',selEmpty:'لا توجد خيارات بعد، أضفها من إدارة الخيارات',
 delRowQ:'حذف الصف المحدد؟',delColQ:'حذف هذا العمود؟',delCellQ:'إفراغ الخلية المحددة؟',clearAllQ:'مسح كل البيانات نهائيا؟ لا يمكن التراجع بعد الحفظ التلقائي',delRowsQ:'حذف آخر صف؟',delColsQ:'حذف آخر عمود؟',
 limitMsg:'الحد الأقصى 100 × 100',invalidFile:'ملف غير صالح',imported:'تم الاستيراد',exported:'تم التصدير',backedUp:'تم تنزيل النسخة الاحتياطية',restored:'تمت الاستعادة من النسخة الاحتياطية',
 backupWarn:'لم تأخذ نسخة احتياطية منذ أكثر من 3 أيام. بياناتك محفوظة في هذا المتصفح فقط. اضغط 💾 لأخذ نسخة.',
@@ -13712,7 +13720,7 @@ boolT:'True',boolF:'False',
 scanBtn:'Scan',cmpBtn:'Compare',calcPh:'e.g. 10+5*2',calcRes:'Result',formulaPh:'=A1+B1',linkPh:'https://example.com',qrPh:'Text or URL for QR',
 openCam:'Open camera',capture:'Capture',editImg:'Edit image',uploadImg:'Upload image',uploadFile:'Upload file',uploadVideo:'Upload video',videoUrl:'or direct video URL',
 recStart:'Start recording',recStop:'Stop & save',recDel:'Delete recording',recording:'Recording...',noRec:'No recording',
-selManage:'Manage options',selAdd:'Type an option and press Enter',selEmpty:'No options yet, add them from Manage options',
+selManage:'Manage options',selAdd:'Type a new option',selEmpty:'No options yet, add them from Manage options',
 delRowQ:'Delete the selected row?',delColQ:'Delete this column?',delCellQ:'Clear the selected cell?',clearAllQ:'Clear ALL data permanently?',delRowsQ:'Delete last row?',delColsQ:'Delete last column?',
 limitMsg:'Maximum is 100 × 100',invalidFile:'Invalid file',imported:'Imported',exported:'Exported',backedUp:'Backup downloaded',restored:'Restored from backup',
 backupWarn:'No backup for 3+ days. Your data lives only in this browser. Press 💾 to back up.',
@@ -13900,7 +13908,19 @@ function openStoredFile(id){
   else{if(w)try{w.close();}catch(e){}downloadBlob(blob,nm);toast(pL('تم تنزيل الملف','File downloaded'));}
  });
 }
-function downloadBlob(blob,name){var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},600);}
+function downloadBlob(blob,name){
+ try{
+  if(navigator.canShare){
+   var f=new File([blob],name,{type:blob.type||'application/octet-stream'});
+   if(navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:name}).catch(function(e){if(e&&e.name==='AbortError')return;dlAnchor(blob,name);});
+    return;
+   }
+  }
+ }catch(e){}
+ dlAnchor(blob,name);
+}
+function dlAnchor(blob,name){var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},600);}
 function isMediaType(ty){return ty==='image'||ty==='camera'||ty==='video'||ty==='audio'||ty==='file';}
 function isIdbRef(v){return typeof v==='string'&&v.indexOf('idb:')===0;}
 function idbId(v){return v.slice(4);}
@@ -14471,7 +14491,7 @@ function renderCEBody(){
  }else if(ty==='rating'){
   h='<label>'+t('tRating')+'</label><div class="starsInput" id="ceStars"></div>';
  }else if(ty==='select'){
-  h='<label>'+t('tSelect')+'</label><div class="selOpts" id="ceSelOpts"></div><div class="optRow" style="margin-top:10px"><input type="text" id="ceSelNew" placeholder="'+t('selAdd')+'"><input type="color" id="ceSelColor" value="#3b82f6"></div>';
+  h='<label>'+t('tSelect')+'</label><div class="selOpts" id="ceSelOpts"></div><div class="optRow" style="margin-top:10px"><input type="text" id="ceSelNew" placeholder="'+t('selAdd')+'"><button type="button" class="pill black" id="ceSelAdd" style="flex:0 0 auto">+ '+pL('إضافة','Add')+'</button><input type="color" id="ceSelColor" value="#3b82f6"></div>';
  }else if(ty==='qr'){
   h='<div id="qrModeBar"><button type="button" class="pill white on" id="qrModeTxt">⌨ '+LL('كتابة نص وإنشاء QR','Type text → make QR')+'</button><button type="button" class="pill white" id="qrModeScan">📷 '+LL('مسح QR بالكاميرا','Scan a QR')+'</button></div>'
   +'<div class="qrScanBox" id="qrScanBox"><video id="qrVideo" autoplay playsinline muted></video><div class="hint" id="qrHint"></div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="pill white" id="qrFromImg" style="flex:1;justify-content:center">🖼 '+LL('قراءة من صورة','Read from a picture')+'</button><button type="button" class="pill white" id="qrStop" style="flex:1;justify-content:center">⏹ '+LL('إيقاف الكاميرا','Stop camera')+'</button></div></div>'
@@ -14579,7 +14599,8 @@ function wireCEBody(){
  }else if(ty==='select'){
   renderSelOpts();
   var inp=$('ceSelNew');
-  inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();var lb=inp.value.trim();if(!lb)return;var opts=S.colMeta[CE.c].selOptions;var ex=false;for(var i=0;i<opts.length;i++)if(opts[i].label===lb)ex=true;if(!ex)opts.push({label:lb,color:$('ceSelColor').value});inp.value='';CE.selVal=lb;renderSelOpts();}};
+  inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();ceSelCommit();}};
+  var sab=$('ceSelAdd');if(sab)sab.onclick=function(){ceSelCommit();var i2=$('ceSelNew');if(i2)i2.focus();};
  }else if(ty==='qr'){
   var qi=$('ceQr');
   var dq=function(){qrDraw($('ceQrPrev'),qi.value);$('ceQrCap').textContent=qi.value||'';qrShowFields(qi.value);};
@@ -14765,16 +14786,30 @@ function stopVidRec(saveIt){
  if(CE.vrec&&CE.vrec.state==='recording'){CE.vsave=!!saveIt;CE.vrec.stop();}
  else if(CE.vstream){CE.vstream.getTracks().forEach(function(tr){tr.stop();});CE.vstream=null;}
 }
+function ceSelCommit(){
+ var inp=$('ceSelNew');if(!inp)return false;
+ var lb=inp.value.trim();if(!lb)return false;
+ var opts=S.colMeta[CE.c].selOptions;var ex=false;
+ for(var i=0;i<opts.length;i++)if(opts[i].label===lb)ex=true;
+ if(!ex)opts.push({label:lb,color:($('ceSelColor')?$('ceSelColor').value:'#3b82f6')});
+ inp.value='';CE.selVal=lb;renderSelOpts();return true;
+}
 function renderSelOpts(){
  var w=$('ceSelOpts');if(!w)return;
- w.innerHTML='';
  var opts=S.colMeta[CE.c].selOptions;
- for(var i=0;i<opts.length;i++){(function(o){
-  var sp=document.createElement('span');sp.className='pillTag'+(CE.selVal===o.label?' on':'');sp.style.background=o.color;sp.textContent=o.label;
-  sp.onclick=function(){CE.selVal=(CE.selVal===o.label?'':o.label);renderSelOpts();};
-  w.appendChild(sp);
- })(opts[i]);}
- if(!opts.length)w.innerHTML='<span class="small">'+t('selEmpty')+'</span>';
+ if(!opts.length){w.innerHTML='<span class="small">'+t('selEmpty')+'</span>';return;}
+ var cur=null;
+ for(var i=0;i<opts.length;i++)if(opts[i].label===CE.selVal)cur=opts[i];
+ var h='<div class="selCur" id="ceSelCur">'+(cur?'<span class="pillTag" style="background:'+cur.color+'">'+esc(cur.label)+'</span>':'<span class="small">'+pL('اختر خيارا','Choose an option')+'</span>')+'<span class="arr">▼</span></div>';
+ h+='<div class="selDrop" id="ceSelDrop" hidden>';
+ for(var k=0;k<opts.length;k++){var o=opts[k];
+  h+='<div class="opt" data-lb="'+esc(o.label)+'"><span class="dot" style="background:'+o.color+'"></span><span>'+esc(o.label)+'</span>'+(CE.selVal===o.label?'<span class="arr">✓</span>':'')+'</div>';
+ }
+ h+='</div>';
+ w.innerHTML=h;
+ $('ceSelCur').onclick=function(){var d=$('ceSelDrop');if(d)d.hidden=!d.hidden;};
+ var rows=w.querySelectorAll('.selDrop .opt');
+ for(var j=0;j<rows.length;j++){(function(el){el.onclick=function(){var lb=el.getAttribute('data-lb');CE.selVal=(CE.selVal===lb?'':lb);renderSelOpts();};})(rows[j]);}
 }
 function renderAudioPrev(){
  var w=$('ceAudioWrap');if(!w||!CE.audioId)return;
@@ -15913,7 +15948,7 @@ function saveCellDo(){
  else if(ty==='calc'){var ex=$('ceCalc').value.trim();v=ex?ex+'='+calcResult(ex):'';}
  else if(ty==='bool')v=CE.boolVal||'false';
  else if(ty==='rating')v=String(CE.rating||0);
- else if(ty==='select')v=CE.selVal||'';
+ else if(ty==='select'){ceSelCommit();v=CE.selVal||'';}
  else if(ty==='qr')v=$('ceQr').value;
  else if(ty==='image'||ty==='camera')v=CE.tempImg;
  else if(ty==='video')v=CE.videoId?('idb:'+CE.videoId):$('ceVideoUrl').value.trim();
@@ -17978,7 +18013,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v123';
+var APP_VER='v124';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
