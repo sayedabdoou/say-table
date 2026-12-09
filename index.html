@@ -13710,7 +13710,7 @@ function lsMemBanner(){
  if(!LS_MEM)return;
  var d=document.createElement('div');d.id='lsMemBar';
  d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9000;background:#fff3cd;color:#664d03;border:1.5px solid #e0b100;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.5;display:flex;gap:8px;align-items:flex-start;box-shadow:0 4px 14px rgba(0,0,0,.2)';
- d.innerHTML='<span style="flex:1">⚠️ الصفحة مفتوحة كملف على الجهاز، والمتصفح مانع التخزين: اللي تعمله مش هيتحفظ لما تقفلها. افتح التطبيق من الرابط: sayedabdoou.github.io/say-table</span><button type="button" style="border:0;background:transparent;font-size:18px;cursor:pointer">✕</button>';
+ d.innerHTML='<span style="flex:1">⚠️ الصفحة مفتوحة كملف على الجهاز، والمتصفح مانع التخزين: اللي تعمله مش هيتحفظ لما تقفلها. افتح التطبيق من الرابط: say-table-ai-pro.pages.dev</span><button type="button" style="border:0;background:transparent;font-size:18px;cursor:pointer">✕</button>';
  d.querySelector('button').onclick=function(){d.remove();};
  document.body.appendChild(d);
 }
@@ -18451,7 +18451,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v129';
+var APP_VER='v130';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
