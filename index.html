@@ -962,21 +962,18 @@ td.addColBarPiece,td#inlineAddColBar{border-top:0!important;border-bottom:0!impo
 /* v133: inline column rename field */
 #mainTable th[data-col] .colRenameIn{width:100%;min-width:54px;font-family:inherit;font-size:12.5px;font-weight:800;text-align:center;padding:2px 5px;border:1.5px solid var(--acc);border-radius:8px;background:var(--card);color:var(--text);box-sizing:border-box;outline:none}
 #mainTable th[data-col] .colRenameIn:focus{box-shadow:0 0 0 2.5px var(--accSoft,rgba(0,0,0,.18))}
-/* v134: mobile controls row - steppers tighter + date/time as ONE joined capsule (never clipped); own centered line under 341px */
+/* v135: mobile controls row - steppers tighter; clock parks in the top button row as one big oval holding two separate inner ovals (date | time), same alignment as the buttons, never clipped */
 @media(max-width:640px){
  #gridCtl .ctlRow{justify-content:center}
  #gridCtl .ctlRow>.ctlGroup{min-width:0}
  #gridCtl .ctlRow .stepper button{width:28px;height:28px;font-size:15px}
  #gridCtl .ctlRow .stepper input{width:32px;font-size:13px}
  #gridCtl .ctlRow .stepper .lbl{font-size:12px;padding:0 2px}
- #gridCtl #clkWrap{flex-shrink:0;align-self:center;gap:0;flex-direction:column;align-items:stretch;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
- #gridCtl #clkDate,#gridCtl #clkTime{display:block;width:100%;box-sizing:border-box;font-size:8.5px;letter-spacing:-.2px;padding:1px 6px;line-height:1.3;text-align:center;box-shadow:none}
- #gridCtl #clkDate{border-radius:999px 999px 0 0}
- #gridCtl #clkTime{border-radius:0 0 999px 999px}
+ #appHeader #clkWrap{display:flex;flex-direction:column;align-items:center;gap:3px;order:3;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 5px;box-shadow:0 1px 3px rgba(0,0,0,.2);max-width:96vw;box-sizing:border-box}
+ #appHeader #clkDate,#appHeader #clkTime{display:block;background:var(--card);background-image:none!important;color:var(--text);border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:9px;letter-spacing:-.1px;text-align:center;line-height:1.3;box-shadow:0 1px 2px rgba(0,0,0,.18);white-space:nowrap}
 }
 @media(max-width:340px){
- #gridCtl #clkWrap{flex-basis:100%;align-items:center}
- #gridCtl #clkDate,#gridCtl #clkTime{width:auto;min-width:82px}
+ #appHeader #clkDate,#appHeader #clkTime{font-size:8px;padding:2px 6px}
 }
 </style>
 <style>
@@ -13999,7 +13996,8 @@ function idbId(v){return v.slice(4);}
 function evalFormula(f,depth){
  depth=depth||0;if(depth>20)return '#CYCLE';
  if(!f)return '';
- f=String(f);
+ /* v135: accept Arabic digits and the x / signs, same as the calc type */
+ f=enDigits(String(f)).replace(/×/g,'*').replace(/÷/g,'/');
  if(f[0]!=='=')return f;
  var expr=f.slice(1);
  expr=expr.replace(/[A-Za-z]+[0-9]+/g,function(ref){
@@ -14011,7 +14009,7 @@ function evalFormula(f,depth){
    var cell=S.data[rNum][cNum];var v=cell.v;
    if(cell.type==='formula')v=evalFormula(v,depth+1);
    if(cell.type==='calc'){var p=String(v).split('=');v=p[p.length-1];}
-   var num=parseFloat(v);return isNaN(num)?'0':String(num);
+   var num=numVal(v);return isNaN(num)?'0':String(num);
   }
   return '0';
  });
@@ -16435,11 +16433,19 @@ window.__openColRename=function(th,c){
   var pills=document.querySelector('#appHeader .mainPills');
   if(!gear||!pills)return;
   var narrow=mq?mq.matches:(window.innerWidth<=640);
-  if(narrow){if(t.parentNode!==gear)gear.appendChild(t);}
-  else{if(t.parentNode!==pills)pills.appendChild(t);}
+  var w=document.getElementById('clkWrap');
+  if(narrow){
+   if(t.parentNode!==gear)gear.appendChild(t);
+   if(w&&w.parentNode!==gear){if(!window.__clkHome)window.__clkHome={p:w.parentNode,n:w.nextSibling};gear.appendChild(w);}
+  }else{
+   if(t.parentNode!==pills)pills.appendChild(t);
+   var hm=window.__clkHome;if(w&&hm&&w.parentNode!==hm.p)hm.p.insertBefore(w,hm.n);
+  }
   try{if(window.__hvPos)window.__hvPos();}catch(e){}
  }
  parkTheme();
+ window.addEventListener('load',parkTheme);
+ setTimeout(parkTheme,900);
  window.addEventListener('resize',parkTheme);
  if(mq&&mq.addEventListener)mq.addEventListener('change',parkTheme);
 })();
@@ -18670,7 +18676,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v134';
+var APP_VER='v135';
 var SVG_SC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>';
 var SVG_RC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
