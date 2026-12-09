@@ -325,6 +325,8 @@ video.vidPrev{width:100%;border-radius:14px;margin-top:10px;max-height:220px;bac
 /* toast */
 #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .toastMsg{background:var(--ink);color:var(--onink);padding:11px 20px;border-radius:999px;font-size:13px;font-weight:800;box-shadow:var(--shadow);animation:tin .25s}
+.toastMsg.slim{padding:6px 16px;font-size:12.5px;font-weight:600}
+.kbBar .btn.on{background:var(--ink);color:var(--onink);border-color:var(--ink)}
 .toastMsg.warn{background:#b45309;color:#fff}
 .toastMsg.err{background:#b91c1c;color:#fff}
 @keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -1077,12 +1079,6 @@ document.addEventListener('click',function(e){
   <span id="hiddenInfo"></span>
 </div>
 
-<div id="tipBanner">
-  <span>💡</span>
-  <span data-i18n="tip">نصيحة: الكاميرا تعمل مباشرة في كروم. إذا كنت داخل واتساب افتح الرابط في متصفح خارجي. الضغط المطول ثم السحب = نقل أو تبديل.</span>
-  <button id="tipClose">✕</button>
-</div>
-
 <div id="projHdr">
   <div class="ph pnameBox"><label for="hdrName" data-i18n="hdrName">اسم المشروع</label><div class="pnRow"><button type="button" id="projBtn" title="مشاريعي"><span class="pi">📁</span><span class="pa">▾</span></button><input id="hdrName" type="text" data-i18n-ph="hdrNamePh" placeholder="اسم المشروع" autocomplete="off"></div></div>
   <div class="ph"><label for="hdrDate" data-i18n="hdrDate">التاريخ</label><input id="hdrDate" type="text" class="dtIn" readonly inputmode="none" dir="ltr" placeholder="YYYY-MM-DD" autocomplete="off"></div>
@@ -1098,9 +1094,10 @@ document.addEventListener('click',function(e){
 
 <div id="kanbanWrap" hidden>
   <div class="kbBar">
-    <span style="font-weight:800;font-size:13px" data-i18n="kbBy">تجميع حسب عمود:</span>
+    <span style="font-weight:800;font-size:13px" data-i18n="kbBy">تجميع حسب:</span>
+    <button type="button" class="btn" id="kbModeC">A B C</button>
+    <button type="button" class="btn" id="kbModeR">1 2 3</button>
     <select id="kbCol"></select>
-    <span class="small" data-i18n="kbHint">اسحب البطاقة بين الأعمدة لتغيير قيمتها</span>
   </div>
   <div class="kbLanes" id="kbLanes"></div>
 </div>
@@ -13706,18 +13703,10 @@ var localStorage=(function(){
  LS_MEM=true;var m={};
  return {getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];},clear:function(){m={};},key:function(i){return Object.keys(m)[i]||null;},get length(){return Object.keys(m).length;}};
 })();
-function lsMemBanner(){
- if(!LS_MEM)return;
- var d=document.createElement('div');d.id='lsMemBar';
- d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9000;background:#fff3cd;color:#664d03;border:1.5px solid #e0b100;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.5;display:flex;gap:8px;align-items:flex-start;box-shadow:0 4px 14px rgba(0,0,0,.2)';
- d.innerHTML='<span style="flex:1">⚠️ الصفحة مفتوحة كملف على الجهاز، والمتصفح مانع التخزين: اللي تعمله مش هيتحفظ لما تقفلها. افتح التطبيق من الرابط: say-table-ai-pro.pages.dev</span><button type="button" style="border:0;background:transparent;font-size:18px;cursor:pointer">✕</button>';
- d.querySelector('button').onclick=function(){d.remove();};
- document.body.appendChild(d);
-}
 /* ============ i18n ============ */
 var T={
 ar:{
-appTitle:'SAY TABLE PRO',hdrName:'اسم المشروع',hdrDate:'التاريخ',hdrDept:'الإدارة',hdrPerson:'الاسم',hdrPersonPh:'الاسم',hdrAddr:'العنوان',hdrAddrPh:'العنوان',hdrNamePh:'اسم المشروع',hdrDeptPh:'الإدارة',vTable:'جدول',vKanban:'بطاقات',searchPh:'بحث سريع...',form:'نموذج إدخال',row:'صف',col:'عمود',filters:'فلاتر',condFmt:'تنسيق شرطي',cfAll:'كل الجدول',cfCols:'الأعمدة',cfRows:'الصفوف',cfBoth:'أعمدة + صفوف',cfPick:'📍 اختيار من الجدول',cfPickHint:'دوس على الأعمدة أو الصفوف المطلوبة',cfDone:'تم',cfNoCols:'لا توجد أعمدة بها بيانات',cfNoRows:'لا توجد صفوف بها بيانات',cfWhere:'ينطبق على',dash:'الإحصائيات',import:'استيراد',export:'تصدير',shortcuts:'اختصارات',clearAll:'مسح الكل',rowsL:'الصفوف',colsL:'الأعمدة',totals:'صف الإجماليات',totalsRow:'صف الإجمالي',totalsCol:'عمود الإجمالي',kbBy:'تجميع حسب عمود:',kbHint:'اسحب البطاقة بين الأعمدة لتغيير قيمتها',
+appTitle:'SAY TABLE PRO',hdrName:'اسم المشروع',hdrDate:'التاريخ',hdrDept:'الإدارة',hdrPerson:'الاسم',hdrPersonPh:'الاسم',hdrAddr:'العنوان',hdrAddrPh:'العنوان',hdrNamePh:'اسم المشروع',hdrDeptPh:'الإدارة',vTable:'جدول',vKanban:'بطاقات',searchPh:'بحث سريع...',form:'نموذج إدخال',row:'صف',col:'عمود',filters:'فلاتر',condFmt:'تنسيق شرطي',cfAll:'كل الجدول',cfCols:'الأعمدة',cfRows:'الصفوف',cfBoth:'أعمدة + صفوف',cfPick:'📍 اختيار من الجدول',cfPickHint:'دوس على الأعمدة أو الصفوف المطلوبة',cfDone:'تم',cfNoCols:'لا توجد أعمدة بها بيانات',cfNoRows:'لا توجد صفوف بها بيانات',cfWhere:'ينطبق على',dash:'الإحصائيات',import:'استيراد',export:'تصدير',shortcuts:'اختصارات',clearAll:'مسح الكل',rowsL:'الصفوف',colsL:'الأعمدة',totals:'صف الإجماليات',totalsRow:'صف الإجمالي',totalsCol:'عمود الإجمالي',kbBy:'تجميع حسب:',kbHint:'اسحب البطاقة بين الأعمدة لتغيير قيمتها',
 lockTitle:'SAY TABLE PRO مقفل',lockPh:'كلمة المرور',unlock:'فتح',wrongPw:'كلمة المرور غير صحيحة',
 txtColor:'لون النص',bgColor:'لون الخلفية',bold:'عريض',save:'حفظ',cancel:'إلغاء',clearCell:'إفراغ الخلية',undo:'تراجع',redo:'إعادة',
 mkTitle:'محرر الصور',mkPen:'رسم حر',mkCircle:'دائرة',mkRect:'مربع',mkArrow:'سهم',mkMarker:'مؤشر',mkText:'نص',mkClear:'مسح',
@@ -13757,7 +13746,7 @@ confirmTitle:'تأكيد',confirmYes:'تأكيد',calcEq:'المعادلة',calc
 ownerTitle:'كود المالك',ownerPh:'أدخل كود المالك',ownerGo:'فتح دائم',ownerBad:'كود المالك غير صحيح',ownerOk:'تم الفتح نهائيا على هذا الجهاز'
 },
 en:{
-appTitle:'SAY TABLE PRO',hdrName:'Project name',hdrDate:'Date',hdrDept:'Department',hdrPerson:'Name',hdrPersonPh:'Name',hdrAddr:'Address',hdrAddrPh:'Address',hdrNamePh:'Project name',hdrDeptPh:'Department',vTable:'Table',vKanban:'Kanban',searchPh:'Quick search...',form:'Input Form',row:'Row',col:'Column',filters:'Filters',condFmt:'Cond. format',cfAll:'Whole table',cfCols:'Columns',cfRows:'Rows',cfBoth:'Columns + rows',cfPick:'📍 Pick from table',cfPickHint:'Tap the columns or rows you want',cfDone:'Done',cfNoCols:'No columns with data',cfNoRows:'No rows with data',cfWhere:'Applies to',dash:'Dashboard',import:'Import',export:'Export',shortcuts:'Shortcuts',clearAll:'Clear all',rowsL:'Rows',colsL:'Columns',totals:'Totals row',totalsRow:'Totals row',totalsCol:'Totals column',kbBy:'Group by column:',kbHint:'Drag cards between lanes to change value',
+appTitle:'SAY TABLE PRO',hdrName:'Project name',hdrDate:'Date',hdrDept:'Department',hdrPerson:'Name',hdrPersonPh:'Name',hdrAddr:'Address',hdrAddrPh:'Address',hdrNamePh:'Project name',hdrDeptPh:'Department',vTable:'Table',vKanban:'Kanban',searchPh:'Quick search...',form:'Input Form',row:'Row',col:'Column',filters:'Filters',condFmt:'Cond. format',cfAll:'Whole table',cfCols:'Columns',cfRows:'Rows',cfBoth:'Columns + rows',cfPick:'📍 Pick from table',cfPickHint:'Tap the columns or rows you want',cfDone:'Done',cfNoCols:'No columns with data',cfNoRows:'No rows with data',cfWhere:'Applies to',dash:'Dashboard',import:'Import',export:'Export',shortcuts:'Shortcuts',clearAll:'Clear all',rowsL:'Rows',colsL:'Columns',totals:'Totals row',totalsRow:'Totals row',totalsCol:'Totals column',kbBy:'Group by:',kbHint:'Drag cards between lanes to change value',
 lockTitle:'SAY TABLE PRO is locked',lockPh:'Password',unlock:'Unlock',wrongPw:'Wrong password',
 txtColor:'Text color',bgColor:'Background',bold:'Bold',save:'Save',cancel:'Cancel',clearCell:'Clear cell',undo:'Undo',redo:'Redo',
 mkTitle:'Image editor',mkPen:'Free draw',mkCircle:'Circle',mkRect:'Rectangle',mkArrow:'Arrow',mkMarker:'Marker',mkText:'Text',mkClear:'Clear',
@@ -13838,7 +13827,7 @@ function load(){
   if(s){
    var o=JSON.parse(s);
    S.rows=Math.min(MAXR,Math.max(1,o.rows||10));S.cols=Math.min(MAXC,Math.max(1,o.cols||10));
-   S.data=o.data||[];S.colMeta=o.colMeta||[];S.selOptions=o.selOptions||[];S.condFmt=o.condFmt||[];S.filters=o.filters||[];
+   S.data=o.data||[];S.colMeta=o.colMeta||[];S.selOptions=o.selOptions||[];S.condFmt=o.condFmt||[];S.filters=o.filters||[];normFilters();
    S.sort=o.sort||null;S.theme=o.theme||'light';S.lang=o.lang||'ar';
    S.lock=o.lock||{on:false,hash:''};S.trial=o.trial||{start:0,activated:false,plan:''};
    S.hdr=normHdr(o.hdr);S.totColHide=!!o.totColHide;S.totRowHide=!!o.totRowHide;S.bgColor=/^#[0-9a-fA-F]{6}$/.test(o.bgColor||'')?o.bgColor:'';S.bgImg=typeof o.bgImg==='string'?o.bgImg:'';S.bgFade=(typeof o.bgFade==='number'&&o.bgFade>=10&&o.bgFade<=100)?o.bgFade:70;S.hdrColColor=o.hdrColColor||'';S.hdrRowColor=o.hdrRowColor||'';S.btnColor=/^#[0-9a-fA-F]{6}$/.test(o.btnColor||'')?o.btnColor:'';S.accColor=/^#[0-9a-fA-F]{6}$/.test(o.accColor||'')?o.accColor:'';S.lastBackup=o.lastBackup||0;S.totalsOn=!!o.totalsOn;S.totalsColOn=!!o.totalsColOn;S.totalsAgg=o.totalsAgg||{};
@@ -13885,7 +13874,7 @@ function commitHist(){
 }
 function restoreHist(json){
  var o=JSON.parse(json);
- S.rows=o.rows;S.cols=o.cols;S.data=o.data;S.colMeta=o.colMeta;S.selOptions=o.selOptions||[];S.condFmt=o.condFmt||[];S.filters=o.filters||[];S.sort=o.sort||null;S.totalsOn=!!o.totalsOn;S.totalsColOn=!!o.totalsColOn;S.totalsAgg=o.totalsAgg||{};
+ S.rows=o.rows;S.cols=o.cols;S.data=o.data;S.colMeta=o.colMeta;S.selOptions=o.selOptions||[];S.condFmt=o.condFmt||[];S.filters=o.filters||[];S.sort=o.sort||null;S.totalsOn=!!o.totalsOn;S.totalsColOn=!!o.totalsColOn;S.totalsAgg=o.totalsAgg||{};normFilters();
  renderAll();
 }
 function undo(){if(histIdx>0){histIdx--;restoreHist(hist[histIdx]);updateUndoBtns();}}
@@ -14047,10 +14036,23 @@ function passFilter(cellVal,op,val){
  if(op==='lt'){var a2=numVal(v),b2=numVal(q);return !isNaN(a2)&&!isNaN(b2)&&a2<b2;}
  return v.indexOf(q)>-1;
 }
+function normFilters(){for(var i=0;i<S.filters.length;i++){var f=S.filters[i];if(f.hide===undefined)f.hide=true;}}
+/* v131: highlight color of first matching filter for the TESTED cell (screen only, above condFmt) */
+function fltHiColor(r,c,cell){
+ for(var i=0;i<S.filters.length;i++){
+  var f=S.filters[i];
+  if(!f.color)continue;
+  if(f.dir==='col'){if(f.row!==r)continue;}
+  else{if(f.col!==c)continue;}
+  if(passFilter(displayValue(cell,r,c),f.op,f.value))return f.color;
+ }
+ return null;
+}
 function rowVisible(r){
  for(var i=0;i<S.filters.length;i++){
   var f=S.filters[i];
   if(f.dir==='col')continue;
+  if(f.hide===false)continue;
   if(f.col<0||f.col>=S.cols)continue;
   var cell=S.data[r][f.col];
   if(!passFilter(displayValue(cell,r,f.col),f.op,f.value))return false;
@@ -14063,6 +14065,7 @@ function colShown(c){
  for(var i=0;i<S.filters.length;i++){
   var f=S.filters[i];
   if(f.dir!=='col')continue;
+  if(f.hide===false)continue;
   if(f.row<0||f.row>=S.rows)continue;
   var cell=(S.data[f.row]||[])[c];
   if(!passFilter(displayValue(cell,f.row,c),f.op,f.value))return false;
@@ -14192,7 +14195,7 @@ function fit(){var w=document.getElementById('tableWrap');if(!w||w.offsetParent=
  var h=Math.max(240,window.innerHeight-top-8);w.style.maxHeight=h+'px';}
 window.addEventListener('resize',fit);window.addEventListener('orientationchange',function(){setTimeout(fit,200);});
 document.addEventListener('DOMContentLoaded',fit);window.addEventListener('load',function(){fit();setTimeout(fit,600);});
-if(window.ResizeObserver){var ro=new ResizeObserver(fit);['appHeader','toolbar','gridCtl','tipBanner','projHdr'].forEach(function(id){var e=document.getElementById(id);if(e)ro.observe(e);});}
+if(window.ResizeObserver){var ro=new ResizeObserver(fit);['appHeader','toolbar','gridCtl','projHdr'].forEach(function(id){var e=document.getElementById(id);if(e)ro.observe(e);});}
 window.fitTable=fit;
 })();
 
@@ -14337,6 +14340,7 @@ function renderTable(){
    var bg=cell.bg,color=cell.color;
    if(cf){if(cf.bg)bg=cf.bg;if(cf.color)color=cf.color;}
    if(!bg&&window.__hl){var hlc=window.__hl(cc,r,cell);if(hlc){bg=hlc;if(!color)color='#111';}}
+   var _fh=fltHiColor(r,cc,cell);if(_fh){bg=_fh;color='#111';}
    if(bg)st+='background:'+bg+';';
    if(color)st+='color:'+color+';';
    if(cell.bold)td.style.fontWeight='800';
@@ -14368,7 +14372,7 @@ function renderTable(){
  var _anyVis=true;
  if(S.filters.length){_anyVis=false;for(var _vr=0;_vr<S.rows;_vr++){if(rowVisible(_vr)){_anyVis=true;break;}}}
  var _feb=document.getElementById('filterEmptyBar');
- if(!_feb){_feb=document.createElement('div');_feb.id='filterEmptyBar';tbl.parentNode.insertBefore(_feb,tbl);}
+ if(!_feb){_feb=document.createElement('div');_feb.id='filterEmptyBar';var _w=tbl.parentNode;if(_w&&_w.parentNode){_w.parentNode.insertBefore(_feb,_w);}else{tbl.parentNode.insertBefore(_feb,tbl);}}
  if(S.filters.length&&!_anyVis){_feb.style.display='';_feb.textContent=pL('\u26A0 كل الصفوف مخفية بسبب الفلاتر النشطة - احذف الفلاتر من زر "فلاتر" لعرضها','\u26A0 All rows are hidden by active filters - remove them from the "Filters" button to show them');}
  else{_feb.style.display='none';}
  /* add-row strip */
@@ -16778,7 +16782,7 @@ function openFiltersModal(preCol){
  var list='';
  for(var i=0;i<S.filters.length;i++){(function(f,ix){
   var _fl=(f.dir==='col')?esc(pL('صف ','Row ')+(f.row+1)+' → '+pL('أعمدة','Columns')):esc(colLabel(f.col));
-  list+='<div class="optRow" style="align-items:center"><span class="chip">'+_fl+' · '+esc(t(opKey(f.op)))+(f.value?' · '+esc(f.value):'')+'</span><button class="btn danger" data-delf="'+ix+'">✕</button></div>';
+  list+='<div class="optRow" style="align-items:center"><span class="chip">'+(f.color?'<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+f.color+';margin-inline-end:4px"></span>':'')+_fl+' · '+esc(t(opKey(f.op)))+(f.value?' · '+esc(f.value):'')+(f.hide===false?' · '+pL('تلوين فقط','color only'):'')+'</span><button class="btn danger" data-delf="'+ix+'">✕</button></div>';
  })(S.filters[i],i);}
  if(!S.filters.length)list='<div class="small">'+t('noItems')+'</div>';
  openGen('<h3>🔽 '+t('filters')+'<button class="x" data-gc>✕</button></h3>'
@@ -16787,6 +16791,8 @@ function openFiltersModal(preCol){
   +'<div class="row2"><div><label>'+(FMODE==='row'?t('colL'):pL('الصف','Row'))+'</label>'+(FMODE==='row'?colSelectHTML('fCol',false):rowSelectHTML('fRow'))+'</div>'
   +'<div><label>'+t('opL')+'</label>'+opsSelectHTML('fOp')+'</div></div>'
   +'<label>'+t('valL')+'</label><input type="text" id="fVal">'
+  +'<div class="row2" style="margin-top:6px;align-items:end"><div><label>'+pL('لون التمييز','Highlight color')+'</label><input type="color" id="fColor" value="#fde68a" style="width:100%;height:34px;padding:2px"></div>'
+  +'<div><label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-bottom:9px"><input type="checkbox" id="fHide" style="width:auto">'+pL('إخفاء الباقي','Hide the rest')+'</label></div></div>'
   +'<div class="btnsRow"><button class="btn primary" id="fAdd">'+t('addFilter')+'</button><button class="btn" data-gc>'+t('cancel')+'</button></div>');
  if(preCol!==undefined&&$('fCol'))$('fCol').value=preCol;
  wireGenClose();
@@ -16796,8 +16802,9 @@ function openFiltersModal(preCol){
   var _op=$('fOp').value,_val=enDigits($('fVal').value);
   if(!_val&&_op!=='empty'&&_op!=='notempty'){toast(pL('اكتب قيمة الفلتر الأول','Enter a filter value first'),'err');return;}
   pushHist();
-  if(FMODE==='col')S.filters.push({dir:'col',row:parseInt($('fRow').value,10),op:_op,value:_val});
-  else S.filters.push({dir:'row',col:parseInt($('fCol').value,10),op:_op,value:_val});
+  var _fHide=!!($('fHide')&&$('fHide').checked),_fColor=$('fColor')?$('fColor').value:'';
+  if(FMODE==='col')S.filters.push({dir:'col',row:parseInt($('fRow').value,10),op:_op,value:_val,color:_fColor,hide:_fHide});
+  else S.filters.push({dir:'row',col:parseInt($('fCol').value,10),op:_op,value:_val,color:_fColor,hide:_fHide});
   renderAll();openFiltersModal();
  };
  var ds=document.querySelectorAll('[data-delf]');
@@ -16966,6 +16973,11 @@ function wireGenClose(){
 /* ============ kanban ============ */
 function renderKanban(){
  var sel=$('kbCol');
+ var _mode=(S.kbMode==='row')?'row':'col';
+ var _bC=$('kbModeC'),_bR=$('kbModeR');
+ if(_bC)_bC.classList.toggle('on',_mode==='col');
+ if(_bR)_bR.classList.toggle('on',_mode==='row');
+ if(_mode==='row'){renderKanbanRows(sel);return;}
  var selCols=[];
  for(var c=0;c<S.cols;c++){
   var has=false;
@@ -17040,6 +17052,77 @@ function renderKanban(){
    if(isNaN(rr))return;
    pushHist();
    var cell=S.data[rr][kc];
+   cell.type='select';cell.v=(laneName===noVal?'':laneName);
+   renderAll();
+  });
+  wrap.appendChild(lane);
+ })(order[li]);}
+}
+/* v131: kanban row-grouping mode - cards are columns, lanes are the chosen row's values (Sayed Dec 9) */
+function renderKanbanRows(sel){
+ if(S.kbRow===undefined||S.kbRow===null||S.kbRow<0||S.kbRow>=S.rows)S.kbRow=0;
+ var h='';
+ for(var i=0;i<S.rows;i++)h+='<option value="'+i+'"'+(i===S.kbRow?' selected':'')+'>'+esc(pL('صف','Row')+' '+(i+1))+'</option>';
+ sel.innerHTML=h;
+ var kr=S.kbRow;
+ var opts=S.selOptions.slice();
+ var lanes={};
+ var noVal=t('none');
+ for(var j=0;j<opts.length;j++)lanes[opts[j].label]=[];
+ lanes[noVal]=[];
+ for(var c=0;c<S.cols;c++){
+  if(S.colMeta[c]&&S.colMeta[c].hidden)continue;
+  var v=S.data[kr][c].v||noVal;
+  if(!lanes[v]){lanes[v]=[];opts.push({label:v,color:'#64748b'});}
+  lanes[v].push(c);
+ }
+ var wrap=$('kbLanes');wrap.innerHTML='';
+ var order=opts.map(function(o){return o.label;});
+ order.push(noVal);
+ for(var li=0;li<order.length;li++){(function(laneName){
+  var col=selOptionColor(kr,laneName);
+  var lane=document.createElement('div');lane.className='kbLane';lane.setAttribute('data-lane',laneName);
+  var cards=lanes[laneName]||[];
+  lane.innerHTML='<h4><span class="pillTag" style="background:'+col+'">'+esc(laneName)+'</span><span class="cnt2">'+cards.length+'</span></h4>';
+  for(var ci=0;ci<cards.length;ci++){(function(cc2){
+   var card=document.createElement('div');card.className='kbCard';card.draggable=true;
+   var vals=[];
+   for(var r3=0;r3<S.rows;r3++){
+    if(r3===kr)continue;
+    if(!rowVisible(r3))continue;
+    var dv=displayValue(S.data[r3][cc2],r3,cc2);
+    if(dv)vals.push(dv);
+    if(vals.length>=3)break;
+   }
+   card.innerHTML='<div class="t1">'+esc(colLabel(cc2))+'</div>'+(vals.length?'<div class="t2">'+esc(vals.join(' · '))+'</div>':'');
+   card.addEventListener('dragstart',function(e){try{e.dataTransfer.setData('text/plain',String(cc2));}catch(x){}});
+   (function(card,cc2){var t0=null,act=false;
+    var laneAt=function(e){var p=e.changedTouches[0];var u=document.elementFromPoint(p.clientX,p.clientY);return u&&u.closest&&u.closest('.kbLane');};
+    var clr=function(){var o=document.querySelectorAll('.kbLane.dragOver');for(var i=0;i<o.length;i++)o[i].classList.remove('dragOver');};
+    card.addEventListener('touchstart',function(){act=false;clearTimeout(t0);t0=setTimeout(function(){act=true;card.style.opacity='.45';if(navigator.vibrate)navigator.vibrate(25);},450);},{passive:true});
+    card.addEventListener('touchmove',function(e){if(!act){clearTimeout(t0);return;}e.preventDefault();clr();var ln=laneAt(e);if(ln)ln.classList.add('dragOver');},{passive:false});
+    card.addEventListener('touchend',function(e){clearTimeout(t0);card.style.opacity='';if(!act)return;act=false;if(e.cancelable)e.preventDefault();var ln=laneAt(e);clr();if(!ln)return;var nm=ln.getAttribute('data-lane');pushHist();var cell=S.data[kr][cc2];cell.type='select';cell.v=(nm===noVal?'':nm);renderAll();},{passive:false});
+    card.addEventListener('touchcancel',function(){clearTimeout(t0);act=false;card.style.opacity='';clr();});
+   })(card,cc2);
+   card.addEventListener('click',function(){openColMenu(cc2,card);});
+   lane.appendChild(card);
+  })(cards[ci]);}
+  var addB=document.createElement('button');addB.className='kbAdd';addB.textContent='＋';
+  addB.onclick=function(){
+   if(S.cols>=MAXC){toast(t('limitMsg'),'warn');return;}
+   pushHist();addColSilent();
+   if(laneName!==noVal){S.data[kr][S.cols-1]={v:laneName,type:'select',bold:false,color:'',bg:''};}
+   renderAll();
+  };
+  lane.appendChild(addB);
+  lane.addEventListener('dragover',function(e){e.preventDefault();lane.classList.add('dragOver');});
+  lane.addEventListener('dragleave',function(){lane.classList.remove('dragOver');});
+  lane.addEventListener('drop',function(e){
+   e.preventDefault();lane.classList.remove('dragOver');
+   var cc2=parseInt(e.dataTransfer.getData('text/plain'),10);
+   if(isNaN(cc2))return;
+   pushHist();
+   var cell=S.data[kr][cc2];
    cell.type='select';cell.v=(laneName===noVal?'':laneName);
    renderAll();
   });
@@ -18398,7 +18481,10 @@ function wireAll(){
  $('langBtn').onclick=function(){S.lang=(S.lang==='ar')?'en':'ar';applyLang();renderAll();};
  $('viewTable').onclick=function(){setView('table');};
  $('viewKanban').onclick=function(){setView('kanban');};
- $('kbCol').onchange=function(){S.kbCol=parseInt(this.value,10);renderKanban();};
+ $('kbCol').onchange=function(){if(S.kbMode==='row'){S.kbRow=parseInt(this.value,10);}else{S.kbCol=parseInt(this.value,10);}renderKanban();};
+ var _kbMC=$('kbModeC'),_kbMR=$('kbModeR');
+ if(_kbMC)_kbMC.onclick=function(){S.kbMode='col';renderKanban();};
+ if(_kbMR)_kbMR.onclick=function(){S.kbMode='row';renderKanban();};
  $('trialBadge').onclick=function(){openActivation(false);};
  $('rowPlus').onclick=function(){setRowCount(S.rows+1);};
  $('rowMinus').onclick=function(){setRowCount(S.rows-1);};
@@ -18421,8 +18507,7 @@ function wireAll(){
   }
   pb.onclick=function(e){e.preventDefault();safeOpen();};
  })();
- $('tipClose').onclick=function(){$('tipBanner').style.display='none';};
- document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeMenu();}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeMenu();}});
 }
 
 /* ============ project manager ============ */
@@ -18451,7 +18536,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v130';
+var APP_VER='v131';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
 (function(){
  function nf(n,dec){var f=n.toFixed(dec),neg=f.charAt(0)==='-';if(neg)f=f.slice(1);var p=f.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+p.join('.');}
@@ -21039,7 +21124,7 @@ window.__toast=function(m,k){return toast(m,k);};
  var UK='say_fb_unread',TK='say_fb_toasted',OK='say_own_seen',OC='say_own_cnt';
  var lastRun=0,busy=false;
  function ar(){return typeof S!=='undefined'&&S.lang==='ar';}
- function bigToast(msg){try{var c=document.getElementById('toast');if(!c)return;var d=document.createElement('div');d.className='toastMsg';d.textContent=msg;c.appendChild(d);setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .3s';setTimeout(function(){d.remove();},350);},6000);}catch(e){}}
+ function bigToast(msg){try{var c=document.getElementById('toast');if(!c)return;var d=document.createElement('div');d.className='toastMsg slim';d.textContent=msg;d.style.cursor='pointer';d.onclick=function(){try{if(lockShown()){openRateFromLock();}else{openRating(0);}}catch(e){}d.remove();};c.appendChild(d);setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .3s';setTimeout(function(){d.remove();},350);},3500);}catch(e){}}
  function badge(host,id,n,small){
   if(!host)return;var b=document.getElementById(id);
   if(!n){if(b)b.remove();return;}
@@ -21151,7 +21236,7 @@ window.__toast=function(m,k){return toast(m,k);};
    var un2=H.jget(UK)||[],tt=H.jget(TK)||{},fire=false;
    r.forEach(function(id){if(un2.indexOf(id)<0)un2.push(id);if(!tt[id]){tt[id]=1;fire=true;}});
    H.jset(UK,un2);H.jset(TK,tt);paintUser();
-   if(fire)bigToast('📩 '+(ar()?'رد جديد من المالك':'New reply from the owner'));
+   if(fire)bigToast(ar()?'رد جديد من المالك':'New reply from the owner');
   });
  }
  function ownerCheck(){
@@ -22074,7 +22159,6 @@ if(migrated)toast(t('restoredOld'));
 if(S.lock.on)bootLocked();
 licBoot();
 updateBackupDot();
-lsMemBanner();
 
 /* v62 cell sizes: shrink below default, fit to content, corner menu */
 /* v63: a drag that starts inside the table is an internal move/swap, never a file drop */
