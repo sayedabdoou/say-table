@@ -13881,6 +13881,7 @@ function load(){
  return migrated;
 }
 function save(){
+ try{window.__rlog&&window.__rlog('save');}catch(e){}
  if(window.__so)return;
  try{
   localStorage.setItem(KEY,JSON.stringify({v:2,rows:S.rows,cols:S.cols,data:S.data,colMeta:S.colMeta,selOptions:S.selOptions,condFmt:S.condFmt,
@@ -14325,7 +14326,7 @@ function hdrShade(base,i,n){
 }
 function hdrBase(base){var b=hexRgb(base||'#111111');return 'rgb('+Math.round(b[0]*0.85)+','+Math.round(b[1]*0.85)+','+Math.round(b[2]*0.85)+')';}
 function hdrTint(base){var b=hexRgb(base||'#111111');var f=0.82;return 'rgb('+Math.round(b[0]+(255-b[0])*f)+','+Math.round(b[1]+(255-b[1])*f)+','+Math.round(b[2]+(255-b[2])*f)+')';}
-function renderTable(){
+function renderTable(){try{window.__rlog&&window.__rlog('renderTable');}catch(e){}
  var tbl=$('mainTable');tbl.innerHTML='';
  var thead=document.createElement('thead');
  var tr=document.createElement('tr');
@@ -16402,10 +16403,9 @@ function setSel(r,c,extend){
 /* ---- drag state ---- */
 var dragRowI=null,dragColI=null,dragCell=null;
 window.__openColRename=function(th,c){
- if(!th||th.querySelector('.colRenameIn'))return;
- /* v139: stamp real user taps so a blur can tell a deliberate tap-away from a keyboard-open race */
+ if(document.querySelector('.colRenameIn'))return;
  if(!window.__tapStampOn){window.__tapStampOn=1;
-  document.addEventListener('touchstart',function(){window.__lastTap=Date.now();},{capture:true,passive:true});
+  document.addEventListener('touchstart',function(){window.__lastTap=Date.now();try{window.__rlog&&window.__rlog('tap '+(event.target&&event.target.tagName)+'/'+(event.target&&event.target.className&&String(event.target.className).slice(0,18)));}catch(e){}},{capture:true,passive:true});
   document.addEventListener('mousedown',function(){window.__lastTap=Date.now();},true);
  }
  var hd=th.querySelector('.colHead');if(!hd)return;
@@ -16416,44 +16416,68 @@ window.__openColRename=function(th,c){
  var inp=document.createElement('input');
  inp.type='text';inp.className='colRenameIn';inp.value=resumed?prev.val:old;
  try{inp.placeholder=t('colNamePh');}catch(e){}
- if(nm)nm.style.display='none';
- if(nm&&nm.nextSibling)hd.insertBefore(inp,nm.nextSibling);else hd.appendChild(inp);
+ /* v140: overlay field on <body> - no table re-render can destroy it */
+ document.body.appendChild(inp);
+ function place(){
+  if(!inp.isConnected)return;
+  var r=hd.getBoundingClientRect();
+  inp.style.position='absolute';
+  inp.style.left=(r.left+window.pageXOffset)+'px';
+  inp.style.top=(r.top+window.pageYOffset+2)+'px';
+  inp.style.width=r.width+'px';
+  inp.style.height=Math.max(24,r.height-4)+'px';
+  inp.style.zIndex='214748300';inp.style.margin='0';
+ }
+ place();
+ var tw=document.getElementById('tableWrap');
+ window.addEventListener('resize',place);
+ if(tw)tw.addEventListener('scroll',place,{passive:true});
+ window.addEventListener('scroll',place,{passive:true});
+ if(nm)nm.style.visibility='hidden';
  var sess=resumed?prev:{c:c,val:inp.value,alive:true,rf:0};
  sess.val=inp.value;window.__colRenSess=sess;
  var t0=Date.now();
  var done=false;
- function commit(saveIt){
+ try{window.__rlog&&window.__rlog('open c='+c+(resumed?' RESUMED':''));}catch(e){}
+ function commit(saveIt,why){
   if(done)return;done=true;
+  try{window.__rlog&&window.__rlog('commit save='+saveIt+' why='+why);}catch(e){}
   sess.alive=false;if(window.__colRenSess===sess)window.__colRenSess=null;
+  clearInterval(wd);
+  window.removeEventListener('resize',place);
+  if(tw)tw.removeEventListener('scroll',place);
+  window.removeEventListener('scroll',place);
   if(saveIt){var v=inp.value.trim();if(v!==old){pushHist();S.colMeta[c].name=v;}}
+  if(nm)nm.style.visibility='';
+  inp.remove();
   renderAll();
  }
  inp.addEventListener('input',function(){sess.val=inp.value;});
- inp.addEventListener('keydown',function(ev){ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();commit(true);}else if(ev.key==='Escape'){ev.preventDefault();commit(false);}});
+ inp.addEventListener('keydown',function(ev){ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();commit(true,'enter');}else if(ev.key==='Escape'){ev.preventDefault();commit(false,'esc');}});
  inp.addEventListener('click',function(ev){ev.stopPropagation();});
  inp.addEventListener('dblclick',function(ev){ev.stopPropagation();});
  inp.addEventListener('mousedown',function(ev){ev.stopPropagation();});
  inp.addEventListener('blur',function(){
   if(done||!sess.alive)return;
-  if(!inp.isConnected)return; /* removed by an external re-render: renderAll resurrects the session */
+  if(!inp.isConnected){try{window.__rlog&&window.__rlog('blur REMOVED');}catch(e){}
+   return;}
   var recentTap=window.__lastTap&&(Date.now()-window.__lastTap)<350;
+  try{window.__rlog&&window.__rlog('blur tap='+recentTap+' act='+(document.activeElement?document.activeElement.tagName:'-')+' rf='+sess.rf);}catch(e){}
   if(!recentTap&&sess.rf<8&&(Date.now()-t0)<3000&&!document.hidden){
-   /* device race (keyboard appearing stole the focus): take it back, commit nothing */
    sess.rf++;
-   [120,350,700].forEach(function(d){setTimeout(function(){if(sess.alive&&!done&&inp.isConnected&&document.activeElement!==inp){try{inp.focus();}catch(e){}}},d);});
+   [120,350,700].forEach(function(d){setTimeout(function(){if(sess.alive&&!done&&inp.isConnected&&document.activeElement!==inp){try{inp.focus();window.__rlog&&window.__rlog('refocus#'+sess.rf);}catch(e){}}},d);});
    return;
   }
-  commit(true);
+  commit(true,'blur');
  });
- /* focus watchdog: while the session is young, any unexplained focus loss (even one that fires no blur event) gets reclaimed */
  var wd=setInterval(function(){
   if(done||!sess.alive||!inp.isConnected){clearInterval(wd);return;}
   if((Date.now()-t0)>=4000){clearInterval(wd);return;}
   if(document.hidden)return;
   var recentTap2=window.__lastTap&&(Date.now()-window.__lastTap)<500;
-  if(!recentTap2&&document.activeElement!==inp){try{inp.focus();}catch(e){}}
+  if(!recentTap2&&document.activeElement!==inp){try{inp.focus();window.__rlog&&window.__rlog('wd-refocus');}catch(e){}}
  },700);
- try{inp.focus();if(!resumed)inp.select();}catch(e){}
+ try{inp.focus();if(!resumed)inp.select();window.__rlog&&window.__rlog('focus-open ok='+(document.activeElement===inp));}catch(e){}
 };
 /* v134: on phones park the theme button beside the settings gear (top row) instead of its own line; desktop unchanged */
 (function(){
@@ -18622,7 +18646,7 @@ function applyStepperColors(){
   else{mn.style.background='';pl.style.background='';mn.style.color='';pl.style.color='';}
  }
 }
-function renderAll(){setTimeout(__twFix,0);
+function renderAll(){try{window.__rlog&&window.__rlog('renderAll');}catch(e){}setTimeout(__twFix,0);
  commitHist();
  applyTheme();
  applyStepperColors();
@@ -18638,7 +18662,7 @@ function renderAll(){setTimeout(__twFix,0);
  updateBackupDot();
  if(S.view==='kanban')renderKanban();else renderTable();
  save();
- try{var rs=window.__colRenSess;if(rs&&rs.alive&&!document.querySelector('.colRenameIn')){var rth=document.querySelector('#mainTable th[data-col="'+rs.c+'"]');if(rth)window.__openColRename(rth,rs.c);}}catch(e){}
+ try{var rs=window.__colRenSess;if(rs&&rs.alive&&!document.querySelector('.colRenameIn')){try{window.__rlog&&window.__rlog('resurrect');}catch(e){}var rth=document.querySelector('#mainTable th[data-col="'+rs.c+'"]');if(rth)window.__openColRename(rth,rs.c);}}catch(e){}
 }
 /* ============ wiring ============ */
 function wireAll(){
@@ -18716,7 +18740,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v139';
+var APP_VER='v140-diag';
 var SVG_SC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>';
 var SVG_RC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
@@ -23154,5 +23178,24 @@ td .fMark::after{content:'fx';position:absolute;inset:0;color:#fff;font-size:7px
  document.addEventListener('click',function(e){if(rev&&!(e.target.closest&&e.target.closest('.fMark')))hide();},false);
 })();
 </script>
-</body>
+
+<script>
+/* v140-diag: on-screen rename-flow log. REMOVED in the final build. */
+(function(){
+ var t0=Date.now(),lines=[];
+ var box=document.createElement('div');box.id='renDiag';
+ box.style.cssText='position:fixed;bottom:6px;left:6px;z-index:214748364;background:rgba(0,0,0,.82);color:#7CFC90;font:10px/1.5 monospace;direction:ltr;text-align:left;padding:6px 8px;border-radius:8px;max-width:62%;max-height:38%;overflow:auto;pointer-events:none;white-space:pre-wrap';
+ box.textContent='DIAG v140';
+ document.body.appendChild(box);
+ window.__rlog=function(m){
+  try{
+   lines.push(((Date.now()-t0)/1000).toFixed(1)+'s '+m);
+   if(lines.length>40)lines.shift();
+   box.textContent='DIAG v140\n'+lines.join('\n');
+   box.scrollTop=box.scrollHeight;
+  }catch(e){}
+ };
+})();
+</script>
+
 </html>
