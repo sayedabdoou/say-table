@@ -18683,7 +18683,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v136';
+var APP_VER='v137';
 var SVG_SC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>';
 var SVG_RC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
@@ -22950,6 +22950,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 .fbOpBar button.ok{width:auto;border-radius:999px;padding:0 16px;background:var(--acc);color:#fff;font-family:inherit}
 .fbWarn{display:none;pointer-events:none;position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:214748301;background:var(--card);border:2px solid #e05252;color:var(--text);border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35);max-width:92vw;text-align:center;box-sizing:border-box}
 td.fbHot{outline:3px dashed var(--acc)!important;outline-offset:-3px;border-radius:4px}
+td.fbPicked{outline:3px solid var(--acc)!important;outline-offset:-3px;border-radius:4px;box-shadow:inset 0 0 0 999px rgba(46,197,106,.14)!important;box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--acc) 16%,transparent)!important}
+td.fbPicked2{outline-color:var(--danger,#e05252)!important;box-shadow:inset 0 0 0 999px rgba(224,82,82,.16)!important;box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--danger,#e05252) 18%,transparent)!important}
 @media(max-width:640px){.fbTopPill{top:44px;font-size:12.5px;padding:6px 10px}.fbOpBar button{width:34px;height:34px;font-size:15px}}
 </style>
 <script>
@@ -22984,6 +22986,8 @@ td.fbHot{outline:3px dashed var(--acc)!important;outline-offset:-3px;border-radi
    if(!okCell){warn();e.preventDefault();e.stopPropagation();return;}
    var r=+td.getAttribute('data-r'),c=+td.getAttribute('data-c');
    ins(cl(c)+(r+1));
+   if(td.classList.contains('fbPicked'))td.classList.add('fbPicked2');
+   else td.classList.add('fbPicked');
    td.classList.add('fbHot');setTimeout(function(){td.classList.remove('fbHot');},650);
   }
   e.preventDefault();e.stopPropagation();
@@ -23012,6 +23016,7 @@ td.fbHot{outline:3px dashed var(--acc)!important;outline-offset:-3px;border-radi
   if(opBar){opBar.remove();opBar=null;}
   document.removeEventListener('click',onCap,true);
   document.removeEventListener('dblclick',onCap,true);
+  document.querySelectorAll('#mainTable td.fbPicked').forEach(function(t){t.classList.remove('fbPicked');t.classList.remove('fbPicked2');});
   if(fpInp){try{fpInp.focus();var L=fpInp.value.length;fpInp.setSelectionRange(L,L);}catch(e){}}
  }
  function decorate(){
