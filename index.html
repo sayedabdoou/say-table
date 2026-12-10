@@ -16405,8 +16405,20 @@ var dragRowI=null,dragColI=null,dragCell=null;
 window.__openColRename=function(th,c){
  if(document.querySelector('.colRenameIn'))return;
  if(!window.__tapStampOn){window.__tapStampOn=1;
-  document.addEventListener('touchstart',function(){window.__lastTap=Date.now();try{window.__rlog&&window.__rlog('tap '+(event.target&&event.target.tagName)+'/'+(event.target&&event.target.className&&String(event.target.className).slice(0,18)));}catch(e){}},{capture:true,passive:true});
-  document.addEventListener('mousedown',function(){window.__lastTap=Date.now();},true);
+  var lastStamp={t:0};
+  function stamp(e){
+   try{
+    var t=e.target,tn=(t===document.body?'BODY':t===document.documentElement?'HTML':(t&&t.tagName?t.tagName:'?'));
+    var x=(e.clientX!=null?e.clientX:(e.touches&&e.touches[0]?e.touches[0].clientX:-1));
+    var y=(e.clientY!=null?e.clientY:(e.touches&&e.touches[0]?e.touches[0].clientY:-1));
+    window.__lastTap=Date.now();
+    window.__lastTapInfo={t:Date.now(),trusted:!!e.isTrusted,x:x,y:y,tgt:tn,cls:(t&&t.className?String(t.className).slice(0,18):''),id:(t&&t.id||'')};
+    window.__rlog&&window.__rlog('tap '+tn+(window.__lastTapInfo.id?'#'+window.__lastTapInfo.id:'')+(window.__lastTapInfo.cls?'.'+window.__lastTapInfo.cls:'')+' tr='+window.__lastTapInfo.trusted+' '+x+','+y);
+   }catch(x){}
+  }
+  document.addEventListener('pointerdown',stamp,{capture:true,passive:true});
+  document.addEventListener('touchstart',stamp,{capture:true,passive:true});
+  document.addEventListener('mousedown',stamp,true);
  }
  var hd=th.querySelector('.colHead');if(!hd)return;
  var nm=hd.querySelector('.nm');
@@ -16457,13 +16469,17 @@ window.__openColRename=function(th,c){
  inp.addEventListener('click',function(ev){ev.stopPropagation();});
  inp.addEventListener('dblclick',function(ev){ev.stopPropagation();});
  inp.addEventListener('mousedown',function(ev){ev.stopPropagation();});
- inp.addEventListener('blur',function(){
+ inp.addEventListener('blur',function(ev){
   if(done||!sess.alive)return;
   if(!inp.isConnected){try{window.__rlog&&window.__rlog('blur REMOVED');}catch(e){}
    return;}
-  var recentTap=window.__lastTap&&(Date.now()-window.__lastTap)<350;
-  try{window.__rlog&&window.__rlog('blur tap='+recentTap+' act='+(document.activeElement?document.activeElement.tagName:'-')+' rf='+sess.rf);}catch(e){}
-  if(!recentTap&&sess.rf<8&&(Date.now()-t0)<3000&&!document.hidden){
+  var now=Date.now(),li=window.__lastTapInfo;
+  var recent=!!(li&&(now-li.t)<400);
+  var r=inp.getBoundingClientRect();
+  var inside=!!(li&&recent&&li.x>=r.left-4&&li.x<=r.right+4&&li.y>=r.top-4&&li.y<=r.bottom+4);
+  var genuine=recent&&li.trusted&&!inside&&li.tgt!=='BODY'&&li.tgt!=='HTML';
+  try{window.__rlog&&window.__rlog('blur recent='+recent+' tr='+(li&&li.trusted)+' in='+inside+' tgt='+(li&&li.tgt)+' relT='+((ev&&ev.relatedTarget&&ev.relatedTarget.tagName)||'-')+' act='+(document.activeElement?document.activeElement.tagName:'-')+' => '+(genuine?'COMMIT':'REFOCUS'));}catch(e){}
+  if(!genuine&&sess.rf<10&&(now-t0)<6000&&!document.hidden){
    sess.rf++;
    [120,350,700].forEach(function(d){setTimeout(function(){if(sess.alive&&!done&&inp.isConnected&&document.activeElement!==inp){try{inp.focus();window.__rlog&&window.__rlog('refocus#'+sess.rf);}catch(e){}}},d);});
    return;
@@ -16474,8 +16490,9 @@ window.__openColRename=function(th,c){
   if(done||!sess.alive||!inp.isConnected){clearInterval(wd);return;}
   if((Date.now()-t0)>=4000){clearInterval(wd);return;}
   if(document.hidden)return;
-  var recentTap2=window.__lastTap&&(Date.now()-window.__lastTap)<500;
-  if(!recentTap2&&document.activeElement!==inp){try{inp.focus();window.__rlog&&window.__rlog('wd-refocus');}catch(e){}}
+  var li2=window.__lastTapInfo;
+  var recent2=!!(li2&&(Date.now()-li2.t)<500);
+  if(!recent2&&document.activeElement!==inp){try{inp.focus();window.__rlog&&window.__rlog('wd-refocus');}catch(e){}}
  },700);
  try{inp.focus();if(!resumed)inp.select();window.__rlog&&window.__rlog('focus-open ok='+(document.activeElement===inp));}catch(e){}
 };
@@ -18740,7 +18757,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v140-diag';
+var APP_VER='v141';
 var SVG_SC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>';
 var SVG_RC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
@@ -23179,23 +23196,6 @@ td .fMark::after{content:'fx';position:absolute;inset:0;color:#fff;font-size:7px
 })();
 </script>
 
-<script>
-/* v140-diag: on-screen rename-flow log. REMOVED in the final build. */
-(function(){
- var t0=Date.now(),lines=[];
- var box=document.createElement('div');box.id='renDiag';
- box.style.cssText='position:fixed;bottom:6px;left:6px;z-index:214748364;background:rgba(0,0,0,.82);color:#7CFC90;font:10px/1.5 monospace;direction:ltr;text-align:left;padding:6px 8px;border-radius:8px;max-width:62%;max-height:38%;overflow:auto;pointer-events:none;white-space:pre-wrap';
- box.textContent='DIAG v140';
- document.body.appendChild(box);
- window.__rlog=function(m){
-  try{
-   lines.push(((Date.now()-t0)/1000).toFixed(1)+'s '+m);
-   if(lines.length>40)lines.shift();
-   box.textContent='DIAG v140\n'+lines.join('\n');
-   box.scrollTop=box.scrollHeight;
-  }catch(e){}
- };
-})();
-</script>
+
 
 </html>
