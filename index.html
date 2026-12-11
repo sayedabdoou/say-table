@@ -16661,7 +16661,24 @@ function wireTable(){
    var tt=u&&u.closest&&(lpMode==='row'?u.closest('tr[data-row]'):lpMode==='col'?u.closest('th[data-col]'):u.closest('td[data-r]'));if(tt)tt.classList.add('dragOver');}catch(x){}
  },{passive:false});
  /* v64: the long-press on a picture must start a move, not the phone's own picture menu */
- tbl.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&e.target.closest('td[data-r],th.rowh'))e.preventDefault();},true);
+ tbl.addEventListener('contextmenu',function(e){
+  if(!(e.target&&e.target.closest))return;
+  var cell=e.target.closest('td[data-r],th.rowh');
+  if(!cell)return;
+  e.preventDefault();
+  if(e.pointerType==='touch')return; /* long-press = drag, not a menu */
+  if(document.querySelector('.overlay:not([hidden])'))return;
+  var td=e.target.closest('td[data-r]');
+  if(td){
+   var rr=parseInt(td.getAttribute('data-r'),10),cc=parseInt(td.getAttribute('data-c'),10);
+   var r1=Math.min(SEL.r,SEL.r2),r2=Math.max(SEL.r,SEL.r2),c1=Math.min(SEL.c,SEL.c2),c2=Math.max(SEL.c,SEL.c2);
+   if(!(rr>=r1&&rr<=r2&&cc>=c1&&cc<=c2))setSel(rr,cc,false);
+  }else{
+   var ri=parseInt(cell.getAttribute('data-rowh'),10);
+   setSel(ri,0,false);SEL.c2=S.cols-1;renderTable(); /* right-click on a row header selects its whole row first, same as a normal click */
+  }
+  cellCtxMenu(e.clientX,e.clientY);
+ },true);
  tbl.addEventListener('touchend',function(e){
   clearTimeout(lpT);
   var ovs=tbl.querySelectorAll('.dragOver');for(var oi=0;oi<ovs.length;oi++)ovs[oi].classList.remove('dragOver');
@@ -16765,7 +16782,7 @@ function copyRange(){
   else if(!ok)copyFailToast();
  }catch(e2){if(!ok)copyFailToast();}
  if(ok)toast(t('copyDone'));
- return ok||!!(navigator.clipboard&&navigator.clipboard.writeText);
+ return ok; /* v145: strict - cutViaMenu only clears cells when the copy truly landed */
 }
 /* v144: the copy/cut events themselves write the clipboard via setData. No selection tricks, no focus changes, no execCommand and no permissions are involved: pressing Ctrl+C just arms the text, and the browser's own copy event writes it. execCommand and writeText remain as fallbacks, and every failure path shows a message instead of dying silently. */
 var __cpTxt=null,__cpAt=0,__cpDoneCb=null;
@@ -16800,6 +16817,33 @@ function copyNative(txt,done){
   }catch(e2){}
   cb&&cb(false);
  },60);
+}
+/* v145: right-click menu نسخ / قص / لصق - a mouse path for machines whose Ctrl+C/Ctrl+X keypresses never reach the page */
+function cellCtxMenu(x,y){
+ var sp=document.createElement('span');
+ sp.style.cssText='position:fixed;left:'+x+'px;top:'+y+'px;width:1px;height:1px;pointer-events:none;';
+ document.body.appendChild(sp);
+ openMenu(sp,[
+  {label:pL('نسخ','Copy'),icon:'📋',fn:function(){copyRange();}},
+  {label:pL('قص','Cut'),icon:'✂',fn:function(){cutViaMenu();}},
+  {label:pL('لصق','Paste'),icon:'📥',fn:function(){pasteViaMenu();}}
+ ]);
+ setTimeout(function(){if(sp.parentNode)sp.remove();},0);
+}
+function cutViaMenu(){
+ var txt=rangeText();
+ if(!txt.trim()){toast(pL('الخلية المحددة فاضية، مفيش حاجة تتقص','The selected cell is empty, nothing to cut'),'warn');return;}
+ var xr1=Math.min(SEL.r,SEL.r2),xr2=Math.max(SEL.r,SEL.r2),xc1=Math.min(SEL.c,SEL.c2),xc2=Math.max(SEL.c,SEL.c2);
+ var doCut=function(){pushHist();for(var xr=xr1;xr<=xr2;xr++)for(var xc=xc1;xc<=xc2;xc++)S.data[xr][xc]=blankCell();renderAll();};
+ if(!copyRange())return; /* copyRange already showed why it failed */
+ if(xr1===xr2&&xc1===xc2)uiConfirm(t('delCellQ'),doCut);else doCut();
+}
+function pasteViaMenu(){
+ var fb=function(){toast(pL('تعذر اللصق من القايمة، دوس Ctrl+V على الخلية','Menu paste failed, press Ctrl+V on the cell'),'err');};
+ try{
+  if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(function(tx){pasteText(tx);}).catch(fb);return;}
+ }catch(e){}
+ fb();
 }
 function fallbackCopy(txt){
  var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
@@ -18830,7 +18874,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v144';
+var APP_VER='v145';
 var SVG_SC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>';
 var SVG_RC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
