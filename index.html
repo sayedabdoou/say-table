@@ -16746,21 +16746,67 @@ function sortBy(c,dir){
  S.data=nd;S.sort={col:c,dir:dir};renderAll();
 }
 /* ---- copy / paste ---- */
-function copyRange(){
+function rangeText(){
  var r1=Math.min(SEL.r,SEL.r2),r2=Math.max(SEL.r,SEL.r2),c1=Math.min(SEL.c,SEL.c2),c2=Math.max(SEL.c,SEL.c2);
  var lines=[];
  for(var r=r1;r<=r2;r++){var row=[];
   for(var c=c1;c<=c2;c++)row.push(displayValue(S.data[r][c],r,c));
   lines.push(row.join('\t'));}
- var txt=lines.join('\n');
+ return lines.join('\n');
+}
+function copyRange(){
+ var txt=rangeText();
  var ok=false;
  try{var _ta=document.createElement('textarea');_ta.value=txt;_ta.setAttribute('readonly','');_ta.style.cssText='position:fixed;top:0;left:0;width:2em;height:2em;opacity:0;';document.body.appendChild(_ta);_ta.focus();_ta.select();try{_ta.setSelectionRange(0,txt.length);}catch(x0){}ok=!!document.execCommand('copy');_ta.remove();}catch(e1){}
  try{
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){if(!ok)toast(t('copyDone'));}).catch(function(){if(!ok)toast(pL('\u062a\u0639\u0630\u0631 \u0627\u0644\u0646\u0633\u062e\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a','Copy failed, try again'),'err');});
-  else if(!ok)toast(pL('\u062a\u0639\u0630\u0631 \u0627\u0644\u0646\u0633\u062e\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a','Copy failed, try again'),'err');
- }catch(e2){if(!ok)toast(pL('\u062a\u0639\u0630\u0631 \u0627\u0644\u0646\u0633\u062e\u060c \u062c\u0631\u0628 \u062a\u0627\u0646\u064a','Copy failed, try again'),'err');}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){if(!ok)toast(t('copyDone'));}).catch(function(){if(!ok)copyFailToast();});
+  else if(!ok)copyFailToast();
+ }catch(e2){if(!ok)copyFailToast();}
  if(ok)toast(t('copyDone'));
  return ok||!!(navigator.clipboard&&navigator.clipboard.writeText);
+}
+/* v142e: native-first clipboard. The Ctrl+C / Ctrl+X keydown is no longer prevented, so the browser's own copy pipeline (the one that works for any selected text, with no permissions or execCommand) writes the hidden selection. execCommand and writeText remain as fallbacks, and every failure path shows a message instead of dying silently. */
+document.addEventListener('copy',function(){window.__cpDone=Date.now();});
+document.addEventListener('cut',function(){window.__cpDone=Date.now();});
+function copyFailToast(){toast(pL('تعذر النسخ، جرب تاني','Copy failed, try again'),'err');}
+function copyNative(txt,done,mode){
+ /* same rich stash the v98 copyRange wrapper keeps, so cross-window full-cell paste keeps working */
+ try{
+  var r1=Math.min(SEL.r,SEL.r2),r2=Math.max(SEL.r,SEL.r2),c1=Math.min(SEL.c,SEL.c2),c2=Math.max(SEL.c,SEL.c2);
+  var cells=[];
+  for(var r=r1;r<=r2;r++){var crow=[];for(var c=c1;c<=c2;c++){var o=JSON.parse(JSON.stringify(S.data[r][c]));delete o.rh;crow.push(o);}cells.push(crow);}
+  var js=JSON.stringify({text:String(txt==null?'':txt).replace(/\r\n?/g,'\n').replace(/\n+$/,''),cells:cells,t:Date.now()});
+  if((r2-r1+1)*(c2-c1+1)<=400&&js.length<1500000)localStorage.setItem('say_xcell_v1',js);else localStorage.removeItem('say_xcell_v1');
+ }catch(e0){try{localStorage.removeItem('say_xcell_v1');}catch(x9){}}
+ var _d,t0=window.__cpT=Date.now();
+ if(mode==='cut'){
+  /* the browser only writes the clipboard on Ctrl+X when the selection is editable: use a focused hidden field */
+  _d=document.createElement('textarea');
+  _d.value=txt;
+  _d.style.cssText='position:fixed;top:0;left:0;width:2em;height:2em;opacity:0;';
+  document.body.appendChild(_d);
+  _d.focus();_d.select();
+  try{_d.setSelectionRange(0,txt.length);}catch(x0){}
+ }else{
+  _d=document.createElement('div');
+  _d.textContent=txt;
+  _d.style.cssText='position:fixed;top:0;left:0;width:2em;height:2em;overflow:hidden;opacity:0;';
+  document.body.appendChild(_d);
+  try{var rg=document.createRange();rg.selectNodeContents(_d);var gs=window.getSelection();gs.removeAllRanges();gs.addRange(rg);}catch(x0){}
+ }
+ setTimeout(function(){
+  try{window.getSelection().removeAllRanges();}catch(x1){}
+  try{if(document.activeElement===_d)document.body.focus();}catch(x4){}
+  _d.remove();
+  if(window.__cpDone&&window.__cpDone>=t0){done(true);return;}
+  var ok=false;
+  try{var _ta=document.createElement('textarea');_ta.value=txt;_ta.setAttribute('readonly','');_ta.style.cssText='position:fixed;top:0;left:0;width:2em;height:2em;opacity:0;';document.body.appendChild(_ta);_ta.focus();_ta.select();try{_ta.setSelectionRange(0,txt.length);}catch(x2){}ok=!!document.execCommand('copy');_ta.remove();}catch(e1){}
+  if(ok){done(true);return;}
+  try{
+   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){done(true);},function(){done(false);});return;}
+  }catch(e2){}
+  done(false);
+ },40);
 }
 function fallbackCopy(txt){
  var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
@@ -16768,7 +16814,7 @@ function fallbackCopy(txt){
  ta.remove();
 }
 function pasteText(txt){
- if(!txt)return;
+ if(!txt){toast(pL('مفيش نص في الحافظة. لو نسخت من الجدول، جرب تدوس Ctrl+C تاني','Clipboard has no text. If you copied from the grid, try Ctrl+C again'),'warn');return;}
  var rows=txt.replace(/\r/g,'').split('\n');
  if(rows.length&&rows[rows.length-1]==='')rows.pop();
  var need=rows.length,maxc=1;
@@ -16799,17 +16845,30 @@ function wireKeyboard(){
   var k=e.key;
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return;}
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='y'){e.preventDefault();redo();return;}
-  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='c'){e.preventDefault();copyRange();return;}
-  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='x'){e.preventDefault();
-   var _cpOk=copyRange();
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='c'){
+   var ctxt=rangeText();
+   if(!ctxt.trim()){toast(pL('الخلية المحددة فاضية، مفيش حاجة تتنسخ','The selected cell is empty, nothing to copy'),'warn');return;}
+   copyNative(ctxt,function(ok){if(ok)toast(t('copyDone'));else copyFailToast();});
+   return;
+  }
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='x'){
+   var xtxt=rangeText();
+   if(!xtxt.trim()){toast(pL('الخلية المحددة فاضية، مفيش حاجة تتقص','The selected cell is empty, nothing to cut'),'warn');return;}
    var xr1=Math.min(SEL.r,SEL.r2),xr2=Math.max(SEL.r,SEL.r2),xc1=Math.min(SEL.c,SEL.c2),xc2=Math.max(SEL.c,SEL.c2);
    var doCut=function(){pushHist();for(var xr=xr1;xr<=xr2;xr++)for(var xc=xc1;xc<=xc2;xc++)S.data[xr][xc]=blankCell();renderAll();};
-   if(!_cpOk){toast(pL('تعذر القص لأن النسخ فشل، جرب تاني','Cut failed because copy failed, try again'),'err');return;}
-   if(xr1===xr2&&xc1===xc2)uiConfirm(t('delCellQ'),doCut);else doCut();
-   return;}
+   copyNative(xtxt,function(copied){
+    if(!copied){toast(pL('تعذر القص لأن النسخ فشل، جرب تاني','Cut failed because copy failed, try again'),'err');return;}
+    if(xr1===xr2&&xc1===xc2)uiConfirm(t('delCellQ'),doCut);else doCut();
+   },'cut');
+   return;
+  }
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='v'){
    var vt0=window.__pvT=Date.now();
-   setTimeout(function(){if(window.__pvDone&&window.__pvDone>=vt0)return;if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(pasteText).catch(function(){});},180);
+   setTimeout(function(){
+    if(window.__pvDone&&window.__pvDone>=vt0)return;
+    if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(pasteText).then(function(r){if(r===false)toast(pL('تعذر اللصق من الحافظة، جرب تاني','Could not paste from the clipboard, try again'),'err');}).catch(function(){toast(pL('تعذر اللصق من الحافظة، جرب تاني','Could not paste from the clipboard, try again'),'err');});
+    else toast(pL('تعذر اللصق من الحافظة، جرب تاني','Could not paste from the clipboard, try again'),'err');
+   },180);
    return;}
   if(k==='Escape'&&(SEL.r!==SEL.r2||SEL.c!==SEL.c2)){SEL.r2=SEL.r;SEL.c2=SEL.c;try{window.getSelection().removeAllRanges();}catch(x3){}renderTable();return;}
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='a'){e.preventDefault();try{window.getSelection().removeAllRanges();}catch(x1){}SEL={r:0,c:0,r2:S.rows-1,c2:S.cols-1};renderTable();return;}
@@ -18778,7 +18837,7 @@ document.getElementById('fsExitX').addEventListener('click',fsToggle);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsIs()&&!document.querySelector('.overlay:not([hidden])'))fsToggle();});
 document.addEventListener('fullscreenchange',fsUpd);document.addEventListener('webkitfullscreenchange',fsUpd);
 var __oc=openCell;openCell=function(){window.__ceDirty=0;return __oc.apply(this,arguments);};
-var APP_VER='v142';
+var APP_VER='v143';
 var SVG_SC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>';
 var SVG_RC='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>';
 /* v79: number format panel, min/max highlight, desktop toolbar spread */
